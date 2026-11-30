@@ -366,7 +366,7 @@ export default function SpendingPackChart({ data }: SpendingPackChartProps) {
       </div>
       {showSlider && focusedOfficeCode && officeBounds && currentRange && (
         <div className="flex justify-center w-full mt-3">
-          <div className="w-[45%] max-w-65">
+          <div className="w-[88%] sm:w-[45%] sm:max-w-65">
             <CandidateRangeSlider
               key={focusedOfficeCode}
               bounds={officeBounds}
