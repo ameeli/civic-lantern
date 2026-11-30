@@ -207,7 +207,7 @@ export default function CandidateRangeSlider({
         />
       </div>
 
-      <div className="flex justify-between w-full max-w-105 gap-4">
+      <div className="flex flex-wrap justify-between w-full max-w-105 gap-4">
         <input
           id="min-total-spending"
           name="min-total-spending"
@@ -218,7 +218,7 @@ export default function CandidateRangeSlider({
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur();
           }}
-          className="border-ink-thin bg-transparent px-2 py-1 text-xs w-1/2 text-center"
+          className="border-ink-thin bg-transparent px-2 py-1 text-xs field-sizing-content min-w-24 sm:min-w-[calc(50%-0.5rem)] shrink-0 text-center"
         />
         <input
           id="max-total-spending"
@@ -230,7 +230,7 @@ export default function CandidateRangeSlider({
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur();
           }}
-          className="border-ink-thin bg-transparent px-2 py-1 text-xs w-1/2 text-center"
+          className="border-ink-thin bg-transparent px-2 py-1 text-xs field-sizing-content min-w-24 sm:min-w-[calc(50%-0.5rem)] shrink-0 text-center"
         />
       </div>
     </div>

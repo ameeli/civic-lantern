@@ -269,6 +269,20 @@ test.describe("Candidate spending pack chart: dollar-range slider", () => {
       if (!labelBox || !boundsRowBox) throw new Error("missing label box");
       expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(boundsRowBox.y);
 
+      for (const input of [minInput, maxInput]) {
+        await input.fill("$145,000,000");
+        await expect(input).toHaveValue("$145,000,000");
+        const { clientWidth, scrollWidth } = await input.evaluate((el) => ({
+          clientWidth: el.clientWidth,
+          scrollWidth: el.scrollWidth,
+        }));
+        expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+        const inputBox = await input.boundingBox();
+        if (!inputBox) throw new Error("missing input box");
+        expect(inputBox.x).toBeGreaterThanOrEqual(0);
+        expect(inputBox.x + inputBox.width).toBeLessThanOrEqual(width);
+      }
+
       expect(
         await page.evaluate(() => document.documentElement.scrollWidth),
       ).toBeLessThanOrEqual(width);
