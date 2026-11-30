@@ -1,18 +1,37 @@
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
+from sqlalchemy.ext.asyncio import (
+    AsyncEngine,
+    AsyncSession,
+    async_sessionmaker,
+    create_async_engine,
+)
 from sqlalchemy.pool import NullPool
 
 from civic_lantern.core.config import get_settings
 
 settings = get_settings()
 
-engine = create_async_engine(
-    settings.DATABASE_URL_ASYNC,
-    future=True,
-    echo=False,
-    hide_parameters=True,
-    pool_size=5,
-    max_overflow=10,
-)
+
+def create_request_engine(url: str) -> AsyncEngine:
+    """Create the pooled engine that serves API requests.
+
+    pool_pre_ping checks each pooled connection on checkout and transparently
+    replaces a dead one. Neon (or any autosuspend-on-idle Postgres) closes
+    every open connection when it suspends, while the API process keeps them
+    pooled; without the ping, the first request after a suspend fails with
+    "connection is closed".
+    """
+    return create_async_engine(
+        url,
+        future=True,
+        echo=False,
+        hide_parameters=True,
+        pool_size=5,
+        max_overflow=10,
+        pool_pre_ping=True,
+    )
+
+
+engine = create_request_engine(settings.DATABASE_URL_ASYNC)
 
 AsyncSessionLocal = async_sessionmaker(
     bind=engine, class_=AsyncSession, expire_on_commit=False
