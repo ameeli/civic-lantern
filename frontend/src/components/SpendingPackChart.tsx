@@ -1,6 +1,10 @@
 "use client";
 
 import * as d3 from "d3";
+// selection.interrupt()/.transition() exist only as a side effect of loading
+// d3-transition. d3 marks itself side-effect free, so the bundler drops its
+// re-export of d3-transition when no transition export is used by name.
+import "d3-transition";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useChartDimensions } from "@/hooks/useChartDimensions";
 import {
