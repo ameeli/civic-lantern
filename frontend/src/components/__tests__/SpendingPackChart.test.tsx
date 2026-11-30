@@ -158,6 +158,47 @@ describe("SpendingPackChart across a cycle change", () => {
   });
 });
 
+describe("SpendingPackChart across a same-cycle data refresh", () => {
+  it.each([
+    ["P", "president"],
+    ["S", "senate"],
+    ["H", "house"],
+  ] as const)("resets the custom range for %s", async (office, className) => {
+    const data: CandidatesByOffice = {
+      ...DATA_A,
+      [office]: candidates(CYCLE_A, office, range(10_000, 10, 1_000)),
+    };
+    const refreshedData: CandidatesByOffice = {
+      ...data,
+      [office]: candidates(CYCLE_A, office, range(400_000, 40, 10_000)),
+    };
+    const view = render(<SpendingPackChart cycle={CYCLE_A} data={data} />);
+    const bubble = await waitFor(() => {
+      const circle = view.container.querySelector(
+        `circle.fill-office-${className}`,
+      );
+      if (!circle) throw new Error("Office bubble not rendered yet");
+      return circle;
+    });
+    fireEvent.click(bubble);
+    await screen.findByText("Candidates in range: 10");
+    commitInput(minInput(), "$7,000");
+    await waitFor(() => expect(visibleCandidateCount(view.container)).toBe(4));
+
+    view.rerender(<SpendingPackChart cycle={CYCLE_A} data={data} />);
+    expect(minInput().value).toBe("$7,000");
+    expect(screen.getByText("Candidates in range: 4")).toBeTruthy();
+
+    view.rerender(<SpendingPackChart cycle={CYCLE_A} data={refreshedData} />);
+
+    await waitFor(() => expect(visibleCandidateCount(view.container)).toBe(30));
+    expect(minInput().value).toBe("$110,000");
+    expect(maxInput().value).toBe("$400,000");
+    expect(screen.getByText("Candidates in range: 30")).toBeTruthy();
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});
+
 describe("SpendingPackChart with an empty range", () => {
   it("explains the empty chart and offers to reset the range", async () => {
     const view = await renderFocusedOnHouse();

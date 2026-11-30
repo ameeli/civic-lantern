@@ -56,12 +56,13 @@ export default function SpendingPackChart({
   // Bumped when the range is reset from outside the slider, which treats its
   // value as init-only, so the slider remounts at the default range.
   const [rangeResetCount, setRangeResetCount] = useState(0);
-  // A custom range belongs to the cycle it was picked in: drop it as soon as
-  // the cycle changes, before this render builds the new cycle's hierarchy.
   const [rangeCycle, setRangeCycle] = useState(cycle);
-  if (rangeCycle !== cycle) {
+  const [rangeData, setRangeData] = useState(data);
+  if (rangeCycle !== cycle || rangeData !== data) {
     setRangeCycle(cycle);
+    setRangeData(data);
     setActiveRange(null);
+    setRangeResetCount((n) => n + 1);
   }
   // Set alongside focusRef in zoomTo, so render never reads the ref.
   const [focusedOfficeCode, setFocusedOfficeCode] = useState<OfficeCode>();
