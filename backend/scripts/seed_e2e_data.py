@@ -1,14 +1,13 @@
-"""Seeds synthetic candidate spending data for cycles 2024 and 2026 so the
-Playwright e2e suite has real bubbles to test against in CI, and two ready
-cycles to switch between.
+"""Seeds synthetic candidate spending data for cycles 2026, 2024, and 2022 so
+the Playwright e2e suite has real bubbles and ready cycles to switch between.
 
 Not real FEC data: a CI job can't safely call the rate-limited FEC API on
 every run, so this inserts synthetic-but-representative rows directly and
-marks each cycle "ready" the same way a real ingestion run would. Idempotent
+marks the cycle "ready" the same way a real ingestion run would. Idempotent
 — re-running deletes and re-inserts its own rows (identified by the
 E2ESEED candidate_id prefix) rather than accumulating duplicates.
 
-Destructive: it also deletes every IngestionRun row for those cycles for the
+Destructive: it also deletes every seeded cycle's IngestionRun rows for the
 spending ingestors, so it refuses to run unless ALLOW_SEED_E2E_DATA=1 is set.
 Only set that against a disposable database (e.g. the CI Postgres service).
 """
@@ -30,32 +29,47 @@ from civic_lantern.db.models.schedule_e_totals_by_candidate import (
 from civic_lantern.db.session import JobSessionLocal
 from civic_lantern.jobs.ingestors import SPENDING_INGESTOR_NAMES
 
-# Newest first. 2024 keeps the full rosters (the range-slider spec reads it);
-# 2026 scales them down so the two cycles show visibly different totals.
-CYCLE_SCALES = {2026: Decimal("0.6"), 2024: Decimal("1")}
 CANDIDATE_ID_PREFIX = "E2ESEED"
 
 STATES = ["CA", "TX", "NY", "FL", "PA", "OH", "GA", "NC", "MI", "AZ"]
 PARTIES = ["DEM", "REP"]
 
-# (office, candidate count, top spender's disbursements) - Senate needs >=30
-# for the frontend's default top-30 slider range to have real headroom.
-OFFICE_ROSTERS = [
-    (OfficeTypeEnum.SENATE, 35, 20_000_000),
-    (OfficeTypeEnum.HOUSE, 10, 5_000_000),
-    (OfficeTypeEnum.PRESIDENT, 5, 100_000_000),
-]
+# cycle -> [(office, candidate count, top spender's disbursements)]. 2026 is
+# the newest, so it is the page's default cycle. Senate needs >=30 for the
+# frontend's default top-30 slider range to have real headroom; 2022's House
+# rosters differ from 2024's in size and dollars so a cycle switch that keeps
+# stale slider state is visible.
+CYCLE_ROSTERS = {
+    2026: [
+        (OfficeTypeEnum.SENATE, 35, 12_000_000),
+        (OfficeTypeEnum.HOUSE, 10, 3_000_000),
+        (OfficeTypeEnum.PRESIDENT, 5, 60_000_000),
+    ],
+    2024: [
+        (OfficeTypeEnum.SENATE, 35, 20_000_000),
+        (OfficeTypeEnum.HOUSE, 10, 5_000_000),
+        (OfficeTypeEnum.PRESIDENT, 5, 100_000_000),
+    ],
+    2022: [
+        (OfficeTypeEnum.SENATE, 32, 15_000_000),
+        (OfficeTypeEnum.HOUSE, 40, 8_000_000),
+        (OfficeTypeEnum.PRESIDENT, 3, 60_000_000),
+    ],
+}
+CYCLES = list(CYCLE_ROSTERS)
 
 
-def _roster(office: OfficeTypeEnum, count: int, top_disbursements: int) -> list[dict]:
-    """One cycle-independent row per candidate; spending is for a scale of 1."""
+def _roster(
+    cycle: int, office: OfficeTypeEnum, count: int, top_disbursements: int
+) -> list[dict]:
     rows = []
     for i in range(count):
         disbursements = Decimal(top_disbursements) * Decimal(count - i) / Decimal(count)
         rows.append(
             {
-                "candidate_id": f"{CANDIDATE_ID_PREFIX}{office.value}{i:03d}",
-                "name": f"E2E Test Candidate {office.value}{i:03d}",
+                "candidate_id": f"{CANDIDATE_ID_PREFIX}{cycle}{office.value}{i:03d}",
+                "name": f"E2E Test Candidate {cycle} {office.value}{i:03d}",
+                "cycle": cycle,
                 "office": office,
                 "party": PARTIES[i % len(PARTIES)],
                 "state": STATES[i % len(STATES)],
@@ -71,7 +85,7 @@ def _roster(office: OfficeTypeEnum, count: int, top_disbursements: int) -> list[
 async def seed() -> None:
     if os.environ.get("ALLOW_SEED_E2E_DATA") != "1":
         raise SystemExit(
-            "Refusing to seed: this script deletes real 2024/2026 ingestion "
+            "Refusing to seed: this script deletes seeded cycles' ingestion "
             "history and inserts synthetic candidates. Set ALLOW_SEED_E2E_DATA=1 "
             "only when DATABASE_URL_ASYNC points at a disposable database."
         )
@@ -94,12 +108,17 @@ async def seed() -> None:
         await session.execute(
             delete(IngestionRun).where(
                 IngestionRun.ingestor_name.in_(SPENDING_INGESTOR_NAMES),
-                IngestionRun.cycle.in_(CYCLE_SCALES),
+                IngestionRun.cycle.in_(CYCLES),
             )
         )
         await session.flush()
 
-        rows = [row for roster in OFFICE_ROSTERS for row in _roster(*roster)]
+        rows = [
+            row
+            for cycle, rosters in CYCLE_ROSTERS.items()
+            for roster in rosters
+            for row in _roster(cycle, *roster)
+        ]
 
         for row in rows:
             session.add(
@@ -112,39 +131,39 @@ async def seed() -> None:
                     state=row["state"],
                     district="00",
                     incumbent_challenge="C",
-                    cycles=list(CYCLE_SCALES),  # type: ignore[arg-type]
+                    cycles=[row["cycle"]],  # type: ignore[list-item]
                 )
             )
         await session.flush()
 
-        now = datetime.now(timezone.utc)
-        for cycle, scale in CYCLE_SCALES.items():
-            for row in rows:
-                session.add(
-                    InsideTotalsByCandidate(
-                        candidate_id=row["candidate_id"],
-                        cycle=cycle,
-                        receipts=row["receipts"] * scale,
-                        disbursements=row["disbursements"] * scale,
-                    )
+        for row in rows:
+            session.add(
+                InsideTotalsByCandidate(
+                    candidate_id=row["candidate_id"],
+                    cycle=row["cycle"],
+                    receipts=row["receipts"],
+                    disbursements=row["disbursements"],
                 )
-                session.add(
-                    ScheduleETotalsByCandidate(
-                        candidate_id=row["candidate_id"],
-                        cycle=cycle,
-                        support_oppose_indicator=SupportOpposeEnum.SUPPORT,
-                        total=row["support"] * scale,
-                    )
+            )
+            session.add(
+                ScheduleETotalsByCandidate(
+                    candidate_id=row["candidate_id"],
+                    cycle=row["cycle"],
+                    support_oppose_indicator=SupportOpposeEnum.SUPPORT,
+                    total=row["support"],
                 )
-                session.add(
-                    ScheduleETotalsByCandidate(
-                        candidate_id=row["candidate_id"],
-                        cycle=cycle,
-                        support_oppose_indicator=SupportOpposeEnum.OPPOSE,
-                        total=row["oppose"] * scale,
-                    )
+            )
+            session.add(
+                ScheduleETotalsByCandidate(
+                    candidate_id=row["candidate_id"],
+                    cycle=row["cycle"],
+                    support_oppose_indicator=SupportOpposeEnum.OPPOSE,
+                    total=row["oppose"],
                 )
+            )
 
+        now = datetime.now(timezone.utc)
+        for cycle in CYCLES:
             for ingestor_name in SPENDING_INGESTOR_NAMES:
                 session.add(
                     IngestionRun(

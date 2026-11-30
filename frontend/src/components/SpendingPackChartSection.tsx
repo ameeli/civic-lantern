@@ -13,7 +13,7 @@ export default async function SpendingPackChartSection({
   ]);
   return (
     <div className="col-span-12 sm:col-span-12 lg:col-span-8 mt-8 lg:mt-0 border-ink-thin">
-      <SpendingPackChart data={{ P, S, H }} />
+      <SpendingPackChart cycle={cycle} data={{ P, S, H }} />
     </div>
   );
 }

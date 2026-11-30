@@ -154,10 +154,10 @@ npm run test:e2e
 Playwright starts `npm run dev` itself (or reuses a server already on
 `http://localhost:3000`). The backend must be reachable at `API_URL`
 (default `http://127.0.0.1:8000/api/v1`) with 2024 data loaded, because the
-range-slider spec reads expected values from the live API, authenticating with
+range-slider and chart-cycle-switch specs read expected values from the live API, authenticating with
 `BACKEND_API_KEY`; `playwright.config.ts` loads both from `.env.local`. The
 cycle-switch spec also needs a second ready cycle to switch to. CI loads
-synthetic 2024 and 2026 data with `backend/scripts/seed_e2e_data.py`
+synthetic 2026, 2024, and 2022 data with `backend/scripts/seed_e2e_data.py`
 (disposable databases only; see its docstring). The cycle-switch spec uses
 `@next/playwright`'s `instant()`, which needs the testing API that `next dev`
 enables.
