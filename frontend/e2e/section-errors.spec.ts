@@ -17,6 +17,7 @@ const VIRTUAL_CYCLE = [
   { match: "(/election-spending/|[?&]cycle=)2022", rewrite: ["2022", "2024"] },
 ];
 const SUMMARY_2022 = "/election-spending/2022$";
+const CYCLES = "/election-spending/cycles$";
 const SENATE_2022 = "office=S.*cycle=2022|cycle=2022.*office=S";
 
 interface Fault {
@@ -72,6 +73,63 @@ test.describe("A failed backend call stays inside its section", () => {
 
   test.afterEach(async ({ request }) => {
     await setFaults(request, []);
+  });
+
+  test("cycle discovery failing on both attempts keeps the masthead and retries locally", async ({
+    page,
+    request,
+  }) => {
+    await setFaults(request, [{ match: CYCLES, status: 503 }]);
+    await page.goto("/?cycle=2022");
+
+    await expect(page.locator(".text-masthead")).toBeVisible();
+    const alert = sectionErrors(page);
+    await expect(alert).toContainText("Couldn't load election cycles.");
+    await expect(
+      page.getByText("Something went wrong loading election data."),
+    ).toHaveCount(0);
+    expect(await backendCalls(request, CYCLES)).toBe(2);
+
+    await setFaults(request, []);
+    await alert.getByRole("button", { name: "Retry" }).click();
+    await expectPageIntact(page, 2022);
+    await expect(totals(page)).toHaveCount(2);
+    await expect(senateBubble(page)).toBeVisible();
+    await expect(sectionErrors(page)).toHaveCount(0);
+  });
+
+  test("Back and Forward recover after cycle discovery fails during navigation", async ({
+    page,
+    request,
+  }) => {
+    await page.goto("/?cycle=2024");
+    await expectPageIntact(page, 2024);
+
+    await setFaults(request, [{ match: CYCLES, status: 503 }]);
+    await cycleSelect(page).selectOption("2022");
+    await expect(page).toHaveURL(/cycle=2022/);
+    await expect(sectionErrors(page)).toContainText(
+      "Couldn't load election cycles.",
+    );
+    await expect(page.locator(".text-masthead")).toBeVisible();
+    expect(await backendCalls(request, CYCLES)).toBe(2);
+
+    await page.goBack();
+    await expect(page).toHaveURL(/cycle=2024/);
+    await expectPageIntact(page, 2024);
+    await expect(sectionErrors(page)).toHaveCount(0);
+    await page.goForward();
+    await expect(page).toHaveURL(/cycle=2022/);
+    await expect(sectionErrors(page)).toContainText(
+      "Couldn't load election cycles.",
+    );
+    await expect(page.locator(".text-masthead")).toBeVisible();
+
+    await setFaults(request, []);
+    await sectionErrors(page).getByRole("button", { name: "Retry" }).click();
+    await expectPageIntact(page, 2022);
+    await expect(totals(page)).toHaveCount(2);
+    await expect(sectionErrors(page)).toHaveCount(0);
   });
 
   test("a one-off failure is retried without the reader noticing", async ({

@@ -131,8 +131,8 @@ is missing or stale:
   independently.
 - Each total and the chart sit in a `SectionErrorBoundary`, so a call that
   still fails shows "Couldn't load … Retry" in that spot while the masthead,
-  cycle switcher and other sections render. Only a failed
-  `/election-spending/cycles` call reaches the full-page `app/error.tsx`.
+  cycle switcher and other sections render. Cycle discovery also sits in a
+  section boundary beneath the masthead, with an inline retry when it fails.
   The boundaries clear when new server content arrives (a cycle switch,
   Back/Forward, or another section's retry).
 - A cycle can be listed as ready before its summary exists. When
@@ -183,7 +183,6 @@ app runs with `E2E_UNCACHED_DATA=1`, which turns off the `"use cache"` store
 always caches in memory, which is why the suite uses a production build. If a
 server is already on the e2e port, Playwright reuses it and the fault spec
 skips itself unless that server is routed through the proxy. The backend must be reachable at `API_URL`
-The backend must be reachable at `API_URL`
 (default `http://127.0.0.1:8000/api/v1`) with 2024 data and at least one other
 ready cycle loaded. The two newest ready cycles must have different default
 House ranges or counts to expose stale slider state in the chart-cycle-switch spec.
@@ -192,7 +191,7 @@ API, authenticating with `BACKEND_API_KEY`; `playwright.config.ts` loads both
 from `.env.local`. CI loads synthetic 2026 and 2024 data with
 `backend/scripts/seed_e2e_data.py` (disposable databases only; see its docstring).
 The cycle-switch-loading spec uses `@next/playwright`'s `instant()`, which needs
-the testing API that `next dev` enables.
+the testing API enabled only in the e2e production build.
 
 
 ## Linting
