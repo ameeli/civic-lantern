@@ -22,8 +22,8 @@ chart to candidates whose total spending falls within a chosen dollar range.
 ```
 src/
 ├── app/
-│   ├── layout.tsx   # Root layout: fonts, metadata
-│   ├── page.tsx     # Home page — composes the dashboard sections
+│   ├── layout.tsx   # Root layout: fonts, metadata, page frame, and the <Suspense> whose fallback is PageLoading
+│   ├── page.tsx     # Home page — composes the dashboard sections (no <Suspense> of its own; see the comment there)
 │   └── api/revalidate/route.ts  # POST: marks cached backend data stale (called by ingestion)
 ├── api/
 │   ├── client.ts    # apiFetch() — cached, authenticated GET against API_URL (server-only)
@@ -39,6 +39,11 @@ src/
 │   ├── CandidateRangeSlider.utils.ts # Pure range clamping and candidate-count binary search
 │   ├── ChartBreadcrumb.tsx           # Breadcrumb nav for the pack chart drill-down
 │   ├── Masthead.tsx                  # Newspaper-style page header with the reader's current date
+│   ├── MastheadTitle.tsx             # "The Civic Lantern" title, shared by Masthead and PageLoading
+│   ├── CycleSelector.tsx             # Election-cycle select; switches cycle in a transition, the current page stays up meanwhile
+│   ├── CycleLoadingBar.tsx           # Covers the cycle select with the chosen year and an InkLoadingBar while it loads
+│   ├── InkLoadingBar.tsx             # Ink-themed indeterminate loading bar (reduced-motion aware)
+│   ├── PageLoading.tsx               # Static page loading state: masthead + InkLoadingBar, never a blank page
 │   ├── Gavel.tsx, MastheadRule.tsx, PaperBorder.tsx  # Decorative/layout components
 ├── hooks/
 │   └── useChartDimensions.ts  # ResizeObserver-based container sizing for the chart
@@ -50,6 +55,7 @@ src/
     └── spending.ts  # TypeScript types mirroring the backend's Pydantic response schemas
 e2e/
 ├── candidate-range-slider.spec.ts  # Playwright spec for the range slider (needs the backend running)
+├── cycle-switch-loading.spec.ts    # Cycle switch never blanks: loading bar over the select, masthead + loader on a full-page fallback
 ├── masthead-date.spec.ts           # Masthead shows the reader's date for their x-vercel-ip-timezone
 └── masthead-title.spec.ts          # Playwright spec: masthead title stays on one line above the date at phone widths
 ```
@@ -149,9 +155,12 @@ Playwright starts `npm run dev` itself (or reuses a server already on
 `http://localhost:3000`). The backend must be reachable at `API_URL`
 (default `http://127.0.0.1:8000/api/v1`) with 2024 data loaded, because the
 range-slider spec reads expected values from the live API, authenticating with
-`BACKEND_API_KEY`; `playwright.config.ts` loads both from `.env.local`. CI loads synthetic 2024 data with
-`backend/scripts/seed_e2e_data.py` (disposable databases only; see its
-docstring).
+`BACKEND_API_KEY`; `playwright.config.ts` loads both from `.env.local`. The
+cycle-switch spec also needs a second ready cycle to switch to. CI loads
+synthetic 2024 and 2026 data with `backend/scripts/seed_e2e_data.py`
+(disposable databases only; see its docstring). The cycle-switch spec uses
+`@next/playwright`'s `instant()`, which needs the testing API that `next dev`
+enables.
 
 ## Linting
 

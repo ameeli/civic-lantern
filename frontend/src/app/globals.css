@@ -39,6 +39,22 @@
   --color-office-president: var(--color-gold-heritage);
   --color-office-senate:    var(--color-plum-shadow);
   --color-office-house:     var(--color-green-spruce);
+
+  /* Animations */
+  --animate-ink-roll: ink-roll 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  --animate-ink-fade: ink-fade 1.8s ease-in-out infinite;
+
+  /* A stroke 2/5 of the track wide, rolled from just off its left edge to just off its right. */
+  @keyframes ink-roll {
+    from { transform: translateX(-100%); }
+    to   { transform: translateX(250%); }
+  }
+
+  /* Reduced-motion stand-in for ink-roll: the full stroke breathes in place. */
+  @keyframes ink-fade {
+    0%, 100% { opacity: 0.35; }
+    50%      { opacity: 0.85; }
+  }
 }
 
 @layer base {

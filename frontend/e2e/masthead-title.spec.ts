@@ -7,6 +7,10 @@ for (const width of [320, 375, 390, 430]) {
   }) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
+    // The loading shell shows the title before the dated masthead streams in.
+    await expect(
+      page.getByText(/day, /).filter({ visible: true }),
+    ).toBeVisible();
     const title = page.locator(".text-masthead");
     await expect(title).toBeVisible();
     await page.evaluate(() => document.fonts.ready);

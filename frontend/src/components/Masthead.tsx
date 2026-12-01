@@ -1,7 +1,9 @@
 import { headers } from "next/headers";
+import { connection } from "next/server";
 import CycleSelector from "@/components/CycleSelector";
 import Gavel from "@/components/Gavel";
 import MastheadRule from "@/components/MastheadRule";
+import MastheadTitle from "@/components/MastheadTitle";
 import { formatMastheadDate } from "@/utils/formatMastheadDate";
 
 export default async function Masthead({
@@ -13,6 +15,9 @@ export default async function Masthead({
 }) {
   // Vercel sets this from the reader's IP, so the date is theirs, not the server's UTC.
   const timeZone = (await headers()).get("x-vercel-ip-timezone");
+  // Today's date is per request, never prerendered (headers() alone still
+  // resolves during a runtime prerender).
+  await connection();
   const dateLine = formatMastheadDate(new Date(), timeZone);
   return (
     <div className="col-span-12 flex flex-col items-center lg:mt-0">
@@ -20,10 +25,7 @@ export default async function Masthead({
         <div className="hidden lg:flex absolute left-0 bottom-0 flex-col text-md font-medium leading-tight">
           <span>{dateLine}</span>
         </div>
-        {/* One line at any width: the title is ~10x its font size wide, capped at text-3xl. */}
-        <h1 className="text-masthead text-3xl text-[length:min(1.875rem,10cqw)] whitespace-nowrap">
-          The Civic Lantern
-        </h1>
+        <MastheadTitle />
         {cycles && selectedCycle !== undefined && (
           <div className="hidden lg:flex absolute right-0 bottom-0">
             <CycleSelector cycles={cycles} selectedCycle={selectedCycle} />
