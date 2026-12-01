@@ -86,9 +86,10 @@ export default function ElectionSpendingSection({ cycle }: { cycle: number }) {
           total={<InsideDisbursements cycle={cycle} />}
           heading="Direct Campaign Spending"
         >
-          This is money given directly to a candidate&apos;s official campaign.
-          There are strict limits on how much individuals can donate, and the
-          candidate controls exactly how it&apos;s spent.
+          AKA: Grassroots Fundraising. This is money given directly to a
+          candidate&apos;s official campaign. There are strict limits on how
+          much individuals can donate, and the candidate controls exactly how
+          it&apos;s spent.
           <br />
           <br />
           Because the candidate is fully responsible for these decisions, this
@@ -101,10 +102,11 @@ export default function ElectionSpendingSection({ cycle }: { cycle: number }) {
           total={<OutsideTotal cycle={cycle} />}
           heading="Independent Expenditures"
         >
-          This is money spent by outside groups to influence an election. Unlike
-          candidate fundraising, there are no limits on how much these groups
-          can raise or spend. This means corporations, billionaires, or special
-          interests can pour in millions to support or attack a candidate.
+          AKA: Megadonor Spending. This is money spent by outside groups to
+          influence an election. Unlike candidate fundraising, there are no
+          limits on how much these groups can raise or spend. This means
+          corporations, billionaires, or special interests can pour in millions
+          to support or attack a candidate.
           <br />
           <br />
           Despite strict laws prohibiting direct campaign coordination, these

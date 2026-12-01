@@ -57,7 +57,8 @@ async function HomeContent({
     <div className="grid grid-cols-12 gap-x-4 gap-y-1">
       <div className="col-span-12 mb-3 flex flex-col items-center gap-2">
         <h1 className="font-headline font-semibold text-3xl text-center">
-          Candidate vs. Super PAC Cash: Who Controls the Election Narrative?
+          Grassroots Fundraising vs. Megadonor Spending: Which One Funds Your
+          Candidate?
         </h1>
         {unavailableCycle !== undefined && (
           <p role="status" className="text-md italic text-center text-balance">
