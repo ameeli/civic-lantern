@@ -46,52 +46,41 @@ const RETRY_DELAY_MS = 250;
 Every backend call is an idempotent GET, so a 5xx or network failure is retried once.
 A 4xx is the backend's real answer and is returned as-is.
  */
-async function request(url: string): Promise<Response> {
+async function request(url: string): Promise<{ res: Response; body: string }> {
   const init = {
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${requiredEnv("BACKEND_API_KEY")}`,
     },
   };
-  try {
-    const res = await fetch(url, init);
-    if (res.status < 500) return res;
-    // Drain rather than cancel: Next tees fetch responses, and cancelling one
-    // branch of a tee never settles while the other is unread.
-    await res.arrayBuffer().catch(() => undefined);
-  } catch {
-    // Network failure: fall through to the single retry.
-  }
-  await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
-  // Next dedupes identical GETs within a render and would hand the retry the
-  // first attempt's result; a request with a signal is never deduped.
-  try {
-    return await fetch(url, { ...init, signal: new AbortController().signal });
-  } catch (error) {
-    throw new ApiError(
-      "GET",
-      url,
-      undefined,
-      `request failed: ${describe(error)}`,
-      { cause: error },
-    );
+  for (let attempt = 0; ; attempt += 1) {
+    let res: Response | undefined;
+    try {
+      res = await fetch(
+        url,
+        attempt === 0
+          ? init
+          : { ...init, signal: new AbortController().signal },
+      );
+      const body = await res.text();
+      if (res.status < 500 || attempt === 1) return { res, body };
+    } catch (error) {
+      if (attempt === 1 || (res && res.status >= 400 && res.status < 500)) {
+        throw new ApiError(
+          "GET",
+          url,
+          res?.status,
+          `${res ? "reading the body" : "request"} failed: ${describe(error)}`,
+          { cause: error },
+        );
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
   }
 }
 
-async function parse<T>(res: Response, url: string): Promise<T> {
+function parse<T>(res: Response, body: string, url: string): T {
   const method = "GET";
-  let body: string;
-  try {
-    body = await res.text();
-  } catch (error) {
-    throw new ApiError(
-      method,
-      url,
-      res.status,
-      `reading the body failed: ${describe(error)}`,
-      { cause: error },
-    );
-  }
 
   if (!res.ok) {
     throw new ApiError(method, url, res.status, truncate(body));
@@ -128,7 +117,8 @@ export async function apiFetch<T>(endpoint: string): Promise<T> {
   cacheLife("days");
 
   const url = `${requiredEnv("API_URL")}${endpoint}`;
-  return parse<T>(await request(url), url);
+  const { res, body } = await request(url);
+  return parse<T>(res, body, url);
 }
 
 /*
@@ -141,11 +131,11 @@ export async function apiFetchOrNull<T>(endpoint: string): Promise<T | null> {
   cacheTag(FEC_DATA_TAG);
 
   const url = `${requiredEnv("API_URL")}${endpoint}`;
-  const res = await request(url);
+  const { res, body } = await request(url);
   if (res.status === 404) {
     cacheLife("minutes");
     return null;
   }
   cacheLife("days");
-  return parse<T>(res, url);
+  return parse<T>(res, body, url);
 }

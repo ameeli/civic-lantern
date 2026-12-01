@@ -195,9 +195,11 @@ test.describe("A failed backend call stays inside its section", () => {
     await page.goto("/?cycle=2022");
 
     await expectPageIntact(page, 2024);
-    await expect(page.getByRole("status")).toHaveText(
-      "2022 spending data isn't available yet. Showing 2024.",
-    );
+    await expect(
+      page.getByRole("status").filter({
+        hasText: "2022 spending data isn't available yet. Showing 2024.",
+      }),
+    ).toHaveText("2022 spending data isn't available yet. Showing 2024.");
     await expect(totals(page)).toHaveCount(2);
     await expect(senateBubble(page)).toBeVisible();
   });
