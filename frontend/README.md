@@ -164,7 +164,7 @@ ready cycle loaded. The two newest ready cycles must have different default
 House ranges or counts to expose stale slider state in the chart-cycle-switch spec.
 The range-slider and chart-cycle-switch specs read expected values from the live
 API, authenticating with `BACKEND_API_KEY`; `playwright.config.ts` loads both
-from `.env.local`. CI loads synthetic 2026, 2024, and 2022 data with
+from `.env.local`. CI loads synthetic 2026 and 2024 data with
 `backend/scripts/seed_e2e_data.py` (disposable databases only; see its docstring).
 The cycle-switch-loading spec uses `@next/playwright`'s `instant()`, which needs
 the testing API that `next dev` enables.
