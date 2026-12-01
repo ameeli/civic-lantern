@@ -177,7 +177,9 @@ npm run test:e2e
 Playwright starts two servers itself: `e2e/support/fault-proxy.mjs` on port
 8099, and a production build of the app on port 3000 (`E2E_FAULT_PROXY_PORT`
 and `E2E_PORT` override them) that reaches the backend through that proxy.
-`section-errors.spec.ts` makes individual backend calls fail through it. The
+`section-errors.spec.ts` makes individual backend calls fail through it. Its
+Playwright project runs after the other specs finish, isolating proxy faults
+and request counts from their traffic. The
 app runs with `E2E_UNCACHED_DATA=1`, which turns off the `"use cache"` store
 (`cacheMaxMemorySize: 0`), so every page load reaches the proxy. A dev server
 always caches in memory, which is why the suite uses a production build. If a

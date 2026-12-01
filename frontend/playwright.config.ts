@@ -12,6 +12,17 @@ const backendUrl = new URL(
 
 export default defineConfig({
   testDir: "./e2e",
+  projects: [
+    {
+      name: "browser",
+      testIgnore: "**/section-errors.spec.ts",
+    },
+    {
+      name: "section-errors",
+      testMatch: "**/section-errors.spec.ts",
+      dependencies: ["browser"],
+    },
+  ],
   use: {
     baseURL: `http://localhost:${PORT}`,
     screenshot: "only-on-failure",

@@ -10,8 +10,7 @@ import {
 const PROXY = `http://127.0.0.1:${process.env.E2E_FAULT_PROXY_PORT ?? 8099}/__faults`;
 
 // The e2e backend has one ready cycle, 2024. The proxy lists a second, 2022,
-// served from 2024's data, and these specs only ever fail 2022's calls, so
-// specs running alongside never see an injected fault.
+// served from 2024's data.
 const VIRTUAL_CYCLE = [
   { match: "/election-spending/cycles$", json: [2024, 2022] },
   { match: "(/election-spending/|[?&]cycle=)2022", rewrite: ["2022", "2024"] },
