@@ -46,7 +46,9 @@ const sectionErrors = (page: Page) =>
 
 // The page outside the failed section: masthead, cycle switcher, headline.
 async function expectPageIntact(page: Page, cycle: number) {
-  await expect(page.locator(".text-masthead")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "The Civic Lantern", exact: true }),
+  ).toBeVisible();
   await expect(cycleSelect(page)).toHaveValue(String(cycle));
   await expect(
     page.getByRole("heading", { name: /Who Controls the Election Narrative/ }),
@@ -81,7 +83,9 @@ test.describe("A failed backend call stays inside its section", () => {
     await setFaults(request, [{ match: CYCLES, status: 503 }]);
     await page.goto("/?cycle=2022");
 
-    await expect(page.locator(".text-masthead")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "The Civic Lantern", exact: true }),
+    ).toBeVisible();
     const alert = sectionErrors(page);
     await expect(alert).toContainText("Couldn't load election cycles.");
     await expect(
@@ -110,7 +114,9 @@ test.describe("A failed backend call stays inside its section", () => {
     await expect(sectionErrors(page)).toContainText(
       "Couldn't load election cycles.",
     );
-    await expect(page.locator(".text-masthead")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "The Civic Lantern", exact: true }),
+    ).toBeVisible();
     expect(await backendCalls(request, CYCLES)).toBe(2);
 
     await page.goBack();
@@ -122,7 +128,9 @@ test.describe("A failed backend call stays inside its section", () => {
     await expect(sectionErrors(page)).toContainText(
       "Couldn't load election cycles.",
     );
-    await expect(page.locator(".text-masthead")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "The Civic Lantern", exact: true }),
+    ).toBeVisible();
 
     await setFaults(request, []);
     await sectionErrors(page).getByRole("button", { name: "Retry" }).click();
