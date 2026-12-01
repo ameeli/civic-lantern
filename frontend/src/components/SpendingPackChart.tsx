@@ -20,6 +20,7 @@ import {
 } from "@/utils/transformToHierarchy";
 import ChartBreadcrumb from "./ChartBreadcrumb";
 import CandidateRangeSlider from "./CandidateRangeSlider";
+import { formatDollarsFull } from "@/utils/formatDollars";
 import type { OfficeCode } from "@/types/spending";
 import type {
   SpendingNode,
@@ -35,10 +36,15 @@ import {
 } from "./SpendingPackChart.utils";
 
 interface SpendingPackChartProps {
+  /** The election cycle `data` belongs to; a custom range never outlives it. */
+  cycle: number;
   data: CandidatesByOffice;
 }
 
-export default function SpendingPackChart({ data }: SpendingPackChartProps) {
+export default function SpendingPackChart({
+  cycle,
+  data,
+}: SpendingPackChartProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
 
@@ -47,6 +53,17 @@ export default function SpendingPackChart({ data }: SpendingPackChartProps) {
     office: OfficeCode;
     range: DollarRange;
   } | null>(null);
+  // Bumped when the range is reset from outside the slider, which treats its
+  // value as init-only, so the slider remounts at the default range.
+  const [rangeResetCount, setRangeResetCount] = useState(0);
+  const [rangeCycle, setRangeCycle] = useState(cycle);
+  const [rangeData, setRangeData] = useState(data);
+  if (rangeCycle !== cycle || rangeData !== data) {
+    setRangeCycle(cycle);
+    setRangeData(data);
+    setActiveRange(null);
+    setRangeResetCount((n) => n + 1);
+  }
   // Set alongside focusRef in zoomTo, so render never reads the ref.
   const [focusedOfficeCode, setFocusedOfficeCode] = useState<OfficeCode>();
 
@@ -353,22 +370,49 @@ export default function SpendingPackChart({ data }: SpendingPackChartProps) {
   }, [data, focusedOfficeCode, activeRange]);
 
   const showSlider = Boolean(focusedOfficeCode && officeBounds && currentRange);
+  const focusedOfficeIsEmpty =
+    showSlider &&
+    hierarchy.children.find((r) => r.code === focusedOfficeCode)?.children
+      .length === 0;
+
+  function resetRange() {
+    setActiveRange(null);
+    setRangeResetCount((n) => n + 1);
+  }
 
   return (
     <div className="w-full mx-auto max-w-200 py-4">
       <ChartBreadcrumb path={breadcrumbPath} onNavigate={handleNavigate} />
       <div
         ref={containerRef}
-        className="w-[88%] mx-auto"
+        className="relative w-[88%] mx-auto"
         style={{ aspectRatio: "1 / 1" }}
       >
         <svg ref={svgRef} width={width} height={height} />
+        {focusedOfficeIsEmpty && currentRange && (
+          <div
+            role="status"
+            className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center font-headline pointer-events-none"
+          >
+            <p className="text-sm font-semibold italic text-breadcrumb-text">
+              No candidates between {formatDollarsFull(currentRange.min)} and{" "}
+              {formatDollarsFull(currentRange.max)}.
+            </p>
+            <button
+              type="button"
+              onClick={resetRange}
+              className="border-ink-thin px-4 py-1.5 text-sm cursor-pointer pointer-events-auto hover:bg-(--color-ink)/10"
+            >
+              Reset range
+            </button>
+          </div>
+        )}
       </div>
       {showSlider && focusedOfficeCode && officeBounds && currentRange && (
         <div className="flex justify-center w-full mt-3">
           <div className="w-[88%] sm:w-[45%] sm:max-w-65">
             <CandidateRangeSlider
-              key={focusedOfficeCode}
+              key={`${cycle}:${focusedOfficeCode}:${rangeResetCount}`}
               bounds={officeBounds}
               value={currentRange}
               candidateSpends={officeSpends}
