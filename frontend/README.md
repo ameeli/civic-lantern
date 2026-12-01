@@ -23,14 +23,15 @@ chart to candidates whose total spending falls within a chosen dollar range.
 src/
 ├── app/
 │   ├── layout.tsx   # Root layout: fonts, metadata, page frame, and the <Suspense> whose fallback is PageLoading
-│   ├── page.tsx     # Home page — composes the dashboard sections (no <Suspense> of its own; see the comment there)
+│   ├── page.tsx     # Home page — composes the dashboard sections
 │   └── api/revalidate/route.ts  # POST: marks cached backend data stale (called by ingestion)
 ├── api/
-│   ├── client.ts    # apiFetch() — cached, authenticated GET against API_URL (server-only)
+│   ├── client.ts    # apiFetch()/apiFetchOrNull() — cached, authenticated GET against API_URL, retried once (server-only)
 │   ├── cacheTags.ts # FEC_DATA_TAG, shared by apiFetch and the revalidate route
 │   └── spending.ts  # Typed calls to /election-spending and /candidate-spending
 ├── components/
 │   ├── ElectionSpendingSection.tsx   # Inside vs. outside totals for a cycle (RSC + Suspense)
+│   ├── SectionErrorBoundary.tsx      # Keeps a failed fetch inside its section, with an inline retry
 │   ├── SpendingPackChartSection.tsx  # Fetches per-candidate spending, renders the pack chart
 │   ├── SpendingPackChart.tsx         # Client component: D3 zoomable circle pack
 │   ├── SpendingPackChart.utils.ts    # Pure D3 class/label/text-wrap helpers for the pack chart
@@ -50,6 +51,8 @@ src/
 ├── utils/
 │   ├── formatDollars.ts         # Dollar formatting/parsing for chart labels, totals, and slider inputs
 │   ├── formatMastheadDate.ts    # Masthead date in the reader's time zone (Vercel's x-vercel-ip-timezone; America/New_York fallback)
+│   ├── resolveCycle.ts          # ?cycle= -> a ready cycle (newest by default)
+│   ├── resolveShownCycle.ts     # Falls back to the next ready cycle when a cycle's summary is missing (404)
 │   └── transformToHierarchy.ts  # Per-office candidate lists + active range -> office/candidate/spending-type hierarchy for d3.pack
 └── types/
     └── spending.ts  # TypeScript types mirroring the backend's Pydantic response schemas
@@ -58,7 +61,9 @@ e2e/
 ├── cycle-switch-loading.spec.ts    # Cycle switch never blanks: loading bar over the select, masthead + loader on a full-page fallback
 ├── chart-cycle-switch.spec.ts      # Range resets across cycles and empty-range recovery (needs the backend running)
 ├── masthead-date.spec.ts           # Masthead shows the reader's date for their x-vercel-ip-timezone
-└── masthead-title.spec.ts          # Playwright spec: masthead title stays on one line above the date at phone widths
+├── masthead-title.spec.ts          # Playwright spec: masthead title stays on one line above the date at phone widths
+├── section-errors.spec.ts          # Injected backend failures stay inside their section, retry, and recover
+└── support/fault-proxy.mjs         # Fault-injecting proxy between the e2e app server and the backend
 ```
 
 ## Local Setup
@@ -111,6 +116,8 @@ is missing or stale:
   `revalidateTag(FEC_DATA_TAG, "max")`. The next visit is served the
   stale copy while the entries it uses refresh in the background.
 - `cacheLife("days")` is the fallback if that call never arrives.
+- Failures are never cached. Every call is an idempotent GET, so a 5xx or
+  network error is retried once before it counts as a failure.
 - Production setup: `REVALIDATE_SECRET` in Vercel's environment variables;
   `REVALIDATE_SECRET` and `FRONTEND_URL` (the production site's origin) as
   GitHub repository secrets.
@@ -122,6 +129,16 @@ is missing or stale:
   Server Components that fetch data server-side; `ElectionSpendingSection`
   wraps each metric in its own `<Suspense>` boundary so the two totals load
   independently.
+- Each total and the chart sit in a `SectionErrorBoundary`, so a call that
+  still fails shows "Couldn't load … Retry" in that spot while the masthead,
+  cycle switcher and other sections render. Only a failed
+  `/election-spending/cycles` call reaches the full-page `app/error.tsx`.
+  The boundaries clear when new server content arrives (a cycle switch,
+  Back/Forward, or another section's retry).
+- A cycle can be listed as ready before its summary exists. When
+  `/election-spending/{cycle}` returns 404, the page shows the next ready
+  cycle that has one, with a short notice (`resolveShownCycle`); the 404 is
+  cached for minutes, not days.
 - `SpendingPackChartSection` uses `fetchAllCandidatesForOffice` to page
   through every positive-spending candidate for the cycle, once per office
   (President/Senate/House), and passes them to `SpendingPackChart`, a client
@@ -157,8 +174,16 @@ npx playwright install chromium   # first run only
 npm run test:e2e
 ```
 
-Playwright starts `npm run dev` itself (or reuses a server already on
-`http://localhost:3000`). The backend must be reachable at `API_URL`
+Playwright starts two servers itself: `e2e/support/fault-proxy.mjs` on port
+8099, and a production build of the app on port 3000 (`E2E_FAULT_PROXY_PORT`
+and `E2E_PORT` override them) that reaches the backend through that proxy.
+`section-errors.spec.ts` makes individual backend calls fail through it. The
+app runs with `E2E_UNCACHED_DATA=1`, which turns off the `"use cache"` store
+(`cacheMaxMemorySize: 0`), so every page load reaches the proxy. A dev server
+always caches in memory, which is why the suite uses a production build. If a
+server is already on the e2e port, Playwright reuses it and the fault spec
+skips itself unless that server is routed through the proxy. The backend must be reachable at `API_URL`
+The backend must be reachable at `API_URL`
 (default `http://127.0.0.1:8000/api/v1`) with 2024 data and at least one other
 ready cycle loaded. The two newest ready cycles must have different default
 House ranges or counts to expose stale slider state in the chart-cycle-switch spec.
@@ -168,6 +193,7 @@ from `.env.local`. CI loads synthetic 2026 and 2024 data with
 `backend/scripts/seed_e2e_data.py` (disposable databases only; see its docstring).
 The cycle-switch-loading spec uses `@next/playwright`'s `instant()`, which needs
 the testing API that `next dev` enables.
+
 
 ## Linting
 

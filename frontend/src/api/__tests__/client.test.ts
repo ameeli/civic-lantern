@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/mocks/server";
-import { ApiError, apiFetch } from "@/api/client";
+import { cacheLife } from "next/cache";
+import { ApiError, apiFetch, apiFetchOrNull } from "@/api/client";
 
 describe("apiFetch", () => {
   afterEach(() => vi.unstubAllEnvs());
@@ -117,5 +118,84 @@ describe("apiFetch", () => {
         new RegExp(`^GET ${url}: request failed: .+`),
       );
     });
+  });
+});
+
+describe("apiFetch retries", () => {
+  it("retries once after a 5xx and returns the second response", async () => {
+    const handler = vi
+      .fn()
+      .mockReturnValueOnce(HttpResponse.text("bad gateway", { status: 502 }))
+      .mockReturnValueOnce(HttpResponse.json({ ok: true }));
+    server.use(http.get("*/flaky", handler));
+
+    expect(await apiFetch("/flaky")).toEqual({ ok: true });
+    expect(handler).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries once after a network error", async () => {
+    const handler = vi
+      .fn()
+      .mockReturnValueOnce(HttpResponse.error())
+      .mockReturnValueOnce(HttpResponse.json({ ok: true }));
+    server.use(http.get("*/dropped", handler));
+
+    expect(await apiFetch("/dropped")).toEqual({ ok: true });
+    expect(handler).toHaveBeenCalledTimes(2);
+  });
+
+  it("throws after the retry also fails", async () => {
+    const handler = vi.fn(() =>
+      HttpResponse.json({ detail: "down" }, { status: 500 }),
+    );
+    server.use(http.get("*/down", handler));
+
+    await expect(apiFetch("/down")).rejects.toThrow("HTTP 500");
+    expect(handler).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not retry a 4xx", async () => {
+    const handler = vi.fn(() =>
+      HttpResponse.json({ detail: "nope" }, { status: 404 }),
+    );
+    server.use(http.get("*/missing", handler));
+
+    await expect(apiFetch("/missing")).rejects.toThrow("HTTP 404");
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("apiFetchOrNull", () => {
+  it("resolves a 404 to null without retrying", async () => {
+    const handler = vi.fn(() =>
+      HttpResponse.json({ detail: "nope" }, { status: 404 }),
+    );
+    server.use(http.get("*/missing", handler));
+
+    expect(await apiFetchOrNull("/missing")).toBeNull();
+    expect(handler).toHaveBeenCalledTimes(1);
+  });
+
+  it("caches a 404 only briefly, and a found resource for days", async () => {
+    server.use(
+      http.get("*/missing", () => new HttpResponse(null, { status: 404 })),
+      http.get("*/found", () => HttpResponse.json({ ok: true })),
+    );
+
+    vi.mocked(cacheLife).mockClear();
+    await apiFetchOrNull("/missing");
+    expect(cacheLife).toHaveBeenLastCalledWith("minutes");
+
+    vi.mocked(cacheLife).mockClear();
+    expect(await apiFetchOrNull("/found")).toEqual({ ok: true });
+    expect(cacheLife).toHaveBeenLastCalledWith("days");
+  });
+
+  it("still throws on other errors, after one retry", async () => {
+    const handler = vi.fn(() => new HttpResponse(null, { status: 503 }));
+    server.use(http.get("*/down", handler));
+
+    await expect(apiFetchOrNull("/down")).rejects.toThrow("HTTP 503");
+    expect(handler).toHaveBeenCalledTimes(2);
   });
 });

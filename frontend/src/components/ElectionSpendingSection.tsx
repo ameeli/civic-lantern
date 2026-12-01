@@ -1,13 +1,21 @@
 import { Suspense } from "react";
 import { getElectionSpendingByCycle } from "@/api/spending";
 import { formatDollarsFull } from "@/utils/formatDollars";
+import SectionErrorBoundary from "./SectionErrorBoundary";
 
 function formatDollars(value: number | null): string {
   return value === null ? "N/A" : formatDollarsFull(value);
 }
 
-async function InsideDisbursements({ cycle }: { cycle: number }) {
+// The page only shows a cycle without a summary when no ready cycle has one.
+async function getSummary(cycle: number) {
   const spending = await getElectionSpendingByCycle(cycle);
+  if (spending === null) throw new Error(`No spending summary for ${cycle}`);
+  return spending;
+}
+
+async function InsideDisbursements({ cycle }: { cycle: number }) {
+  const spending = await getSummary(cycle);
   return (
     <h3 className="text-2xl font-semibold text-center">
       {formatDollars(spending.total_inside_disbursements)}
@@ -16,7 +24,7 @@ async function InsideDisbursements({ cycle }: { cycle: number }) {
 }
 
 async function OutsideTotal({ cycle }: { cycle: number }) {
-  const spending = await getElectionSpendingByCycle(cycle);
+  const spending = await getSummary(cycle);
   const total =
     (spending.total_outside_support ?? 0) +
     (spending.total_outside_oppose ?? 0);
@@ -58,7 +66,9 @@ function SpendingCategory({
   return (
     <div>
       <div className="border-ink-thin py-2">
-        <Suspense fallback="—">{total}</Suspense>
+        <SectionErrorBoundary what="this total" variant="inline">
+          <Suspense fallback="—">{total}</Suspense>
+        </SectionErrorBoundary>
         <h3 className="font-headline text-sm font-semibold text-center">
           {heading}
         </h3>
