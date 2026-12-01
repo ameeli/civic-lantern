@@ -26,7 +26,7 @@ src/
 │   ├── page.tsx     # Home page — composes the dashboard sections
 │   └── api/revalidate/route.ts  # POST: marks cached backend data stale (called by ingestion)
 ├── api/
-│   ├── client.ts    # apiFetch()/apiFetchOrNull() — cached, authenticated GET against API_URL, retried once (server-only)
+│   ├── client.ts    # apiFetch()/apiFetchOrNull() — cached, authenticated GET against API_URL (server-only)
 │   ├── cacheTags.ts # FEC_DATA_TAG, shared by apiFetch and the revalidate route
 │   └── spending.ts  # Typed calls to /election-spending and /candidate-spending
 ├── components/
@@ -104,8 +104,9 @@ e2e/
 
 ## How data flows in
 
-Every backend call goes through `apiFetch`, a `"use cache: remote"` function:
-each response is cached in the shared remote cache (Vercel Runtime Cache in
+Every backend call goes through `apiFetch` or `apiFetchOrNull` in
+`src/api/client.ts`, both `"use cache: remote"` functions. Successful results
+are cached in the shared remote cache (Vercel Runtime Cache in
 production; plain `"use cache"` would be per-instance memory), keyed by URL
 and tagged `FEC_DATA_TAG`. The backend database is only queried when an entry
 is missing or stale:
@@ -116,7 +117,7 @@ is missing or stale:
   `revalidateTag(FEC_DATA_TAG, "max")`. The next visit is served the
   stale copy while the entries it uses refresh in the background.
 - `cacheLife("days")` is the fallback if that call never arrives.
-- Failures are never cached. Every call is an idempotent GET, so a 5xx or
+- Thrown errors are never cached. Every call is an idempotent GET, so a 5xx or
   network error is retried once before it counts as a failure.
 - Production setup: `REVALIDATE_SECRET` in Vercel's environment variables;
   `REVALIDATE_SECRET` and `FRONTEND_URL` (the production site's origin) as
@@ -125,10 +126,10 @@ is missing or stale:
 - `getElectionSpendingByCycle(cycle)` / `listCandidatesSpending(params)`
   (`src/api/spending.ts`) call the backend's `/election-spending/{cycle}` and
   `/candidate-spending` endpoints.
-- `ElectionSpendingSection` and `SpendingPackChartSection` are async React
-  Server Components that fetch data server-side; `ElectionSpendingSection`
-  wraps each metric in its own `<Suspense>` boundary so the two totals load
-  independently.
+- `ElectionSpendingSection` and `SpendingPackChartSection` wrap async Server
+  Components in `<Suspense>` boundaries for each total and the chart. The
+  page first checks the summary to choose the displayed cycle; after that,
+  the totals and chart can stream independently.
 - Each total and the chart sit in a `SectionErrorBoundary`, so a call that
   still fails shows "Couldn't load … Retry" in that spot while the masthead,
   cycle switcher and other sections render. Cycle discovery also sits in a
@@ -137,8 +138,10 @@ is missing or stale:
   Back/Forward, or another section's retry).
 - A cycle can be listed as ready before its summary exists. When
   `/election-spending/{cycle}` returns 404, the page shows the next ready
-  cycle that has one, with a short notice (`resolveShownCycle`); the 404 is
-  cached for minutes, not days.
+  cycle that has one, newest first, with a short notice (`resolveShownCycle`).
+  If none has a summary, the requested cycle stays selected: its totals show
+  inline retries and its candidate chart can still load. The 404 is cached
+  for minutes, not days.
 - `SpendingPackChartSection` uses `fetchAllCandidatesForOffice` to page
   through every positive-spending candidate for the cycle, once per office
   (President/Senate/House), and passes them to `SpendingPackChart`, a client
@@ -194,7 +197,6 @@ from `.env.local`. CI loads synthetic 2026 and 2024 data with
 `backend/scripts/seed_e2e_data.py` (disposable databases only; see its docstring).
 The cycle-switch-loading spec uses `@next/playwright`'s `instant()`, which needs
 the testing API enabled only in the e2e production build.
-
 
 ## Linting
 
