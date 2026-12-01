@@ -63,7 +63,7 @@ The frontend surfaces campaign finance data as a readable, newspaper-style UI. F
 - **Direct Campaign Spending** — total official candidate disbursements (inside money), with plain-language context explaining donation limits and candidate accountability
 - **Independent Expenditures** — total outside spending from Super PACs and dark money groups (support + oppose combined), with context on the absence of contribution caps
 
-Data is fetched server-side via Next.js React Server Components and streamed to the client using `<Suspense>` boundaries, so each metric loads independently without blocking the page.
+Use the election-cycle dropdown to switch years. The current dashboard stays visible while an ink-style loading bar covers the dropdown, then updates when the next cycle is ready. On an initial visit or a full page reload, the masthead and a loading bar appear while data loads. See the [frontend guide](frontend/README.md#how-data-flows-in) for data-fetching details.
 
 ### Resilient Data Ingestion Pipeline
 
@@ -151,7 +151,7 @@ The core tables (see [`backend/README.md`](backend/README.md#database) for full 
 
 ## Project Status
 
-The backend data pipeline and REST API are functional. The frontend is live with an election spending dashboard for the 2024 cycle. Current development is focused on expanding ingestion coverage, adding deeper analytical endpoints, and building out additional frontend views.
+The backend data pipeline and REST API are functional. The frontend is live with an election spending dashboard. Current development is focused on expanding ingestion coverage, adding deeper analytical endpoints, and building out additional frontend views.
 
 ---
 
