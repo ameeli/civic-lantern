@@ -23,7 +23,10 @@ const upstream = new URL(process.env.FAULT_PROXY_UPSTREAM).origin;
 const patterns = new Map([
   ["/election-spending/cycles$", /\/election-spending\/cycles$/],
   ["/election-spending/2022$", /\/election-spending\/2022$/],
-  ["(/election-spending/|[?&]cycle=)2022", /(\/election-spending\/|[?&]cycle=)2022/],
+  [
+    "(/election-spending/|[?&]cycle=)2022",
+    /(\/election-spending\/|[?&]cycle=)2022/,
+  ],
   [
     "office=S.*cycle=2022|cycle=2022.*office=S",
     /office=S.*cycle=2022|cycle=2022.*office=S/,

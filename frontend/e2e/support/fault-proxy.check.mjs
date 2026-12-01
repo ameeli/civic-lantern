@@ -90,9 +90,10 @@ test("fault proxy uses fixed patterns and keeps exception details private", asyn
     );
   }
   await setRules([{ match: "/election-spending/cycles$", json: [2024, 2022] }]);
-  assert.deepEqual(await (await get("/election-spending/cycles")).json(), [
-    2024, 2022,
-  ]);
+  assert.deepEqual(
+    await (await get("/election-spending/cycles")).json(),
+    [2024, 2022],
+  );
 
   // Arbitrary expressions, including invalid syntax, cannot execute or crash the proxy.
   await setRules([
@@ -104,7 +105,10 @@ test("fault proxy uses fixed patterns and keeps exception details private", asyn
   assert.equal(await ordinary.text(), "/ordinary");
   const disconnected = await get("/disconnect");
   assert.equal(disconnected.status, 502);
-  assert.equal(await disconnected.text(), "fault proxy: upstream request failed");
+  assert.equal(
+    await disconnected.text(),
+    "fault proxy: upstream request failed",
+  );
 
   await setRules([{ match: "/election-spending/2022$", drop: true }]);
   await assert.rejects(get("/election-spending/2022"));
