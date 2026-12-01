@@ -132,7 +132,9 @@ test.describe("Candidate spending pack chart: switching election cycle", () => {
     const max = Math.floor(gap.high) - 1;
 
     await openHouse(page, first);
-    const status = page.getByRole("status");
+    const status = page
+      .getByRole("status")
+      .filter({ hasText: "No candidates between" });
     await expect(status).toHaveCount(0);
 
     await commit(page, "min", min);
