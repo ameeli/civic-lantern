@@ -1,15 +1,10 @@
-from sqlalchemy import (
-    CHAR,
-    Boolean,
-    Column,
-    Date,
-    DateTime,
-    Index,
-    Integer,
-    String,
-)
+from datetime import date, datetime
+from typing import Optional
+
+from sqlalchemy import CHAR, DateTime, Index, Integer
 from sqlalchemy import Enum as SQLEnum
 from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.orm import Mapped, mapped_column
 
 from civic_lantern.db.models.base import Base, enum_values_callable
 from civic_lantern.db.models.enums import OfficeTypeEnum
@@ -23,10 +18,10 @@ class Candidate(Base, TimestampMixin):
         Index("idx_candidates_cycles", "cycles", postgresql_using="gin"),
     )
 
-    candidate_id = Column(String, primary_key=True, nullable=False)
-    name = Column(String, nullable=False)
+    candidate_id: Mapped[str] = mapped_column(primary_key=True)
+    name: Mapped[str]
 
-    office = Column(
+    office: Mapped[Optional[OfficeTypeEnum]] = mapped_column(
         SQLEnum(
             OfficeTypeEnum,
             name="office_enum",
@@ -34,25 +29,25 @@ class Candidate(Base, TimestampMixin):
         ),
     )
 
-    party = Column(String)
-    party_full = Column(String)
+    party: Mapped[Optional[str]]
+    party_full: Mapped[Optional[str]]
 
-    state = Column(CHAR(2))
-    district = Column(CHAR(2))
+    state: Mapped[Optional[str]] = mapped_column(CHAR(2))
+    district: Mapped[Optional[str]] = mapped_column(CHAR(2))
 
-    incumbent_challenge = Column(CHAR(1))
-    incumbent_challenge_full = Column(String)
+    incumbent_challenge: Mapped[Optional[str]] = mapped_column(CHAR(1))
+    incumbent_challenge_full: Mapped[Optional[str]]
 
-    candidate_status = Column(CHAR(1))
-    active_through = Column(Integer)
+    candidate_status: Mapped[Optional[str]] = mapped_column(CHAR(1))
+    active_through: Mapped[Optional[int]]
 
-    cycles = Column(ARRAY(Integer))
-    election_years = Column(ARRAY(Integer))
+    cycles: Mapped[Optional[list[int]]] = mapped_column(ARRAY(Integer))
+    election_years: Mapped[Optional[list[int]]] = mapped_column(ARRAY(Integer))
 
-    federal_funds_flag = Column(Boolean)
-    has_raised_funds = Column(Boolean)
+    federal_funds_flag: Mapped[Optional[bool]]
+    has_raised_funds: Mapped[Optional[bool]]
 
-    first_file_date = Column(Date)
-    last_f2_date = Column(Date)
-    last_file_date = Column(Date)
-    load_date = Column(DateTime(timezone=True))
+    first_file_date: Mapped[Optional[date]]
+    last_f2_date: Mapped[Optional[date]]
+    last_file_date: Mapped[Optional[date]]
+    load_date: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True))

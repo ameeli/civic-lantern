@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Civic Lantern is a campaign finance transparency platform that tracks dark money flows in politics. The backend is built with FastAPI + PostgreSQL, ingesting and analyzing campaign contributions, independent expenditures, and election data from the FEC API.
 
-**Tech Stack:** Python, FastAPI, PostgreSQL, SQLAlchemy 2.0 (async), Pydantic v2, Poetry
+**Tech Stack:** Python, FastAPI, PostgreSQL, SQLAlchemy 2.1 (async), Pydantic v2, Poetry
 
 ## Architecture
 
@@ -15,7 +15,7 @@ Civic Lantern is a campaign finance transparency platform that tracks dark money
 - **`civic_lantern/core/`** — Pydantic Settings config, loaded from `.env` via `get_settings()` (cached with `lru_cache`)
 - **`civic_lantern/services/`** — Business logic. `BaseService[T]` provides generic async upsert with batch processing and row-by-row fallback. `FECClient` is an async HTTP client with rate limiting (aiolimiter) and retry (tenacity)
 - **`civic_lantern/schemas/`** — Pydantic v2 models for validation and transformation of incoming FEC data (name normalization, district padding, etc.)
-- **`civic_lantern/db/`** — SQLAlchemy 2.0 async models with `TimestampMixin` (auto `created_at`/`updated_at` via PostgreSQL trigger). Session factory in `session.py`
+- **`civic_lantern/db/`** — SQLAlchemy 2.1 async models with `TimestampMixin` (auto `created_at`/`updated_at` via PostgreSQL trigger). Session factory in `session.py`
 - **`civic_lantern/jobs/`** — Ingestion: `pipeline.py` runs every entity's `Ingestion` declaration (`ingestors/<entity>.py`); `manager.py` orders and schedules them. Domain terms are in `CONTEXT.md`
 - **`civic_lantern/utils/`** — Logging setup
 - **`alembic/`** — Database migrations

@@ -112,7 +112,7 @@ async def seed() -> None:
                     state=row["state"],
                     district="00",
                     incumbent_challenge="C",
-                    cycles=list(CYCLE_SCALES),  # type: ignore[arg-type]
+                    cycles=list(CYCLE_SCALES),
                 )
             )
         await session.flush()

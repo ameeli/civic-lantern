@@ -1,7 +1,10 @@
+from datetime import datetime
 from enum import Enum
+from typing import Optional
 
-from sqlalchemy import Column, DateTime, Index, Integer, String, Text
+from sqlalchemy import Column, DateTime, Index, Text
 from sqlalchemy import Enum as SQLEnum
+from sqlalchemy.orm import Mapped, mapped_column
 
 from civic_lantern.db.models.base import Base, enum_values_callable
 from civic_lantern.db.models.mixins import TimestampMixin
@@ -56,10 +59,10 @@ class IngestionRun(Base, TimestampMixin):
         ),
     )
 
-    id = Column(Integer, primary_key=True, autoincrement=True)
-    ingestor_name = Column(String, nullable=False)
-    cycle = Column(Integer, nullable=True)
-    status = Column(
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=True)
+    ingestor_name: Mapped[str]
+    cycle: Mapped[Optional[int]]
+    status: Mapped[IngestionRunStatus] = mapped_column(
         SQLEnum(
             IngestionRunStatus,
             name="ingestion_run_status_enum",
@@ -67,11 +70,12 @@ class IngestionRun(Base, TimestampMixin):
             native_enum=False,
             length=32,
         ),
-        nullable=False,
     )
-    started_at = Column(DateTime(timezone=True), nullable=False)
-    last_run_completed_at = Column(DateTime(timezone=True), nullable=True)
-    error_message = Column(Text, nullable=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_run_completed_at: Mapped[Optional[datetime]] = mapped_column(
+        DateTime(timezone=True)
+    )
+    error_message: Mapped[Optional[str]] = mapped_column(Text)
 
     def __repr__(self) -> str:
         return (

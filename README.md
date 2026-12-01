@@ -33,7 +33,7 @@ For setup, schema, and implementation details for each half, see:
 |---|---|
 | API framework | FastAPI |
 | Database | PostgreSQL 17 |
-| ORM | SQLAlchemy 2.0 (async) |
+| ORM | SQLAlchemy 2.1 (async) |
 | Validation | Pydantic v2 |
 | Migrations | Alembic |
 | HTTP client | httpx (async) |

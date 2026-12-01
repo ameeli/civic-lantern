@@ -53,4 +53,3 @@ select = [
 
 [tool.mypy]
 explicit_package_bases = true
-plugins = ["sqlalchemy.ext.mypy.plugin"]
