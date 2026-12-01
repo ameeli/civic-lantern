@@ -56,6 +56,7 @@ src/
 e2e/
 ├── candidate-range-slider.spec.ts  # Playwright spec for the range slider (needs the backend running)
 ├── cycle-switch-loading.spec.ts    # Cycle switch never blanks: loading bar over the select, masthead + loader on a full-page fallback
+├── chart-cycle-switch.spec.ts      # Range resets across cycles and empty-range recovery (needs the backend running)
 ├── masthead-date.spec.ts           # Masthead shows the reader's date for their x-vercel-ip-timezone
 └── masthead-title.spec.ts          # Playwright spec: masthead title stays on one line above the date at phone widths
 ```
@@ -132,8 +133,13 @@ is missing or stale:
 - When zoomed into an office, `CandidateRangeSlider` lets you adjust that
   range by dragging or by typing min/max amounts. The range is capped at 200
   candidates: widening one handle past the cap pulls the other handle in.
-  Zooming out of the office resets its range. Pages are cached separately,
-  so `fetchAllCandidatesForOffice` drops a candidate repeated across them.
+  Zooming out of the office, changing the election cycle, or receiving
+  refreshed chart data resets the range to the default top 30. Cycle and
+  data changes preserve the drill path as far as it still exists in the
+  new data. A range with no candidates shows its dollar bounds and a
+  **Reset range** button that restores the default range and count.
+  Pages are cached separately, so `fetchAllCandidatesForOffice` drops a
+  candidate repeated across them.
 
 ## Testing
 
@@ -153,14 +159,15 @@ npm run test:e2e
 
 Playwright starts `npm run dev` itself (or reuses a server already on
 `http://localhost:3000`). The backend must be reachable at `API_URL`
-(default `http://127.0.0.1:8000/api/v1`) with 2024 data loaded, because the
-range-slider and chart-cycle-switch specs read expected values from the live API, authenticating with
-`BACKEND_API_KEY`; `playwright.config.ts` loads both from `.env.local`. The
-cycle-switch spec also needs a second ready cycle to switch to. CI loads
-synthetic 2026, 2024, and 2022 data with `backend/scripts/seed_e2e_data.py`
-(disposable databases only; see its docstring). The cycle-switch spec uses
-`@next/playwright`'s `instant()`, which needs the testing API that `next dev`
-enables.
+(default `http://127.0.0.1:8000/api/v1`) with 2024 data and at least one other
+ready cycle loaded. The two newest ready cycles must have different default
+House ranges or counts to expose stale slider state in the chart-cycle-switch spec.
+The range-slider and chart-cycle-switch specs read expected values from the live
+API, authenticating with `BACKEND_API_KEY`; `playwright.config.ts` loads both
+from `.env.local`. CI loads synthetic 2026, 2024, and 2022 data with
+`backend/scripts/seed_e2e_data.py` (disposable databases only; see its docstring).
+The cycle-switch-loading spec uses `@next/playwright`'s `instant()`, which needs
+the testing API that `next dev` enables.
 
 ## Linting
 
