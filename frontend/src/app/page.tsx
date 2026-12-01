@@ -1,26 +1,18 @@
-import { Suspense } from "react";
 import ElectionSpendingSection from "@/components/ElectionSpendingSection";
 import SpendingPackChartSection from "@/components/SpendingPackChartSection";
 import Masthead from "@/components/Masthead";
-import PaperBorder from "@/components/PaperBorder";
 import { listReadyCycles } from "@/api/spending";
 import { resolveCycle } from "@/utils/resolveCycle";
 
-export default function Home({ searchParams }: PageProps<"/">) {
-  return (
-    <div className="relative isolate flex flex-col flex-1 items-center bg-dark-wood font-sans">
-      <PaperBorder />
-      <Suspense>
-        <HomeContent searchParams={searchParams} />
-      </Suspense>
-    </div>
-  );
-}
+// A cycle switch is meant to block: the current page stays up (with a loading
+// bar on the cycle select) until the next cycle's page is ready.
+export const instant = false;
 
-// Reads the request's ?cycle=, so it renders per request inside the Suspense above.
-async function HomeContent({
-  searchParams,
-}: Pick<PageProps<"/">, "searchParams">) {
+// Suspends on ?cycle= and its data; the root layout's <Suspense> catches it.
+// Don't wrap the page body in a <Suspense>: the page remounts on every cycle
+// switch, so a boundary here would replace the whole page with its fallback
+// while the next cycle loads.
+export default async function Home({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
   const readyCycles = await listReadyCycles();
   const cycle = resolveCycle(params.cycle, readyCycles);

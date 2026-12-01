@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { Suspense } from "react";
+import PageLoading from "@/components/PageLoading";
+import PaperBorder from "@/components/PaperBorder";
 import "./globals.css";
 
 // Self-hosted (not next/font/google) - see src/fonts/README.md for why.
@@ -54,7 +57,19 @@ export default function RootLayout({
         h-full antialiased
       `}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <div className="relative isolate flex flex-col flex-1 items-center bg-dark-wood font-sans">
+          <PaperBorder />
+          {/*
+            The page reads ?cycle=, so it renders per request and suspends here.
+            On a document load this shows the masthead and a loading bar. A
+            client navigation (cycle switch) re-renders only below this layout,
+            so it never shows this fallback: the current page stays on screen
+            until the next cycle's page is ready.
+          */}
+          <Suspense fallback={<PageLoading />}>{children}</Suspense>
+        </div>
+      </body>
     </html>
   );
 }

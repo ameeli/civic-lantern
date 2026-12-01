@@ -12,7 +12,7 @@ export default function ErrorPage({ error, retry }: ErrorInfo) {
       : undefined;
 
   return (
-    <div className="flex flex-col flex-1 items-center justify-center gap-4 bg-dark-wood font-sans text-center p-12">
+    <div className="flex flex-col flex-1 items-center justify-center gap-4 text-center p-12">
       <h1 className="font-headline font-semibold text-2xl">
         Something went wrong loading election data.
       </h1>

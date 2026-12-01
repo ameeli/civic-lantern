@@ -1,13 +1,14 @@
-"""Seeds synthetic candidate spending data for cycle 2024 so the Playwright
-e2e suite has real bubbles to test against in CI.
+"""Seeds synthetic candidate spending data for cycles 2024 and 2026 so the
+Playwright e2e suite has real bubbles to test against in CI, and two ready
+cycles to switch between.
 
 Not real FEC data: a CI job can't safely call the rate-limited FEC API on
 every run, so this inserts synthetic-but-representative rows directly and
-marks the cycle "ready" the same way a real ingestion run would. Idempotent
+marks each cycle "ready" the same way a real ingestion run would. Idempotent
 — re-running deletes and re-inserts its own rows (identified by the
 E2ESEED candidate_id prefix) rather than accumulating duplicates.
 
-Destructive: it also deletes every cycle-2024 IngestionRun row for the
+Destructive: it also deletes every IngestionRun row for those cycles for the
 spending ingestors, so it refuses to run unless ALLOW_SEED_E2E_DATA=1 is set.
 Only set that against a disposable database (e.g. the CI Postgres service).
 """
@@ -29,7 +30,9 @@ from civic_lantern.db.models.schedule_e_totals_by_candidate import (
 from civic_lantern.db.session import JobSessionLocal
 from civic_lantern.jobs.ingestors import SPENDING_INGESTOR_NAMES
 
-CYCLE = 2024
+# Newest first. 2024 keeps the full rosters (the range-slider spec reads it);
+# 2026 scales them down so the two cycles show visibly different totals.
+CYCLE_SCALES = {2026: Decimal("0.6"), 2024: Decimal("1")}
 CANDIDATE_ID_PREFIX = "E2ESEED"
 
 STATES = ["CA", "TX", "NY", "FL", "PA", "OH", "GA", "NC", "MI", "AZ"]
@@ -45,6 +48,7 @@ OFFICE_ROSTERS = [
 
 
 def _roster(office: OfficeTypeEnum, count: int, top_disbursements: int) -> list[dict]:
+    """One cycle-independent row per candidate; spending is for a scale of 1."""
     rows = []
     for i in range(count):
         disbursements = Decimal(top_disbursements) * Decimal(count - i) / Decimal(count)
@@ -67,7 +71,7 @@ def _roster(office: OfficeTypeEnum, count: int, top_disbursements: int) -> list[
 async def seed() -> None:
     if os.environ.get("ALLOW_SEED_E2E_DATA") != "1":
         raise SystemExit(
-            "Refusing to seed: this script deletes real cycle-2024 ingestion "
+            "Refusing to seed: this script deletes real 2024/2026 ingestion "
             "history and inserts synthetic candidates. Set ALLOW_SEED_E2E_DATA=1 "
             "only when DATABASE_URL_ASYNC points at a disposable database."
         )
@@ -90,7 +94,7 @@ async def seed() -> None:
         await session.execute(
             delete(IngestionRun).where(
                 IngestionRun.ingestor_name.in_(SPENDING_INGESTOR_NAMES),
-                IngestionRun.cycle == CYCLE,
+                IngestionRun.cycle.in_(CYCLE_SCALES),
             )
         )
         await session.flush()
@@ -108,48 +112,49 @@ async def seed() -> None:
                     state=row["state"],
                     district="00",
                     incumbent_challenge="C",
-                    cycles=[CYCLE],  # type: ignore[list-item]
+                    cycles=list(CYCLE_SCALES),  # type: ignore[arg-type]
                 )
             )
         await session.flush()
 
-        for row in rows:
-            session.add(
-                InsideTotalsByCandidate(
-                    candidate_id=row["candidate_id"],
-                    cycle=CYCLE,
-                    receipts=row["receipts"],
-                    disbursements=row["disbursements"],
-                )
-            )
-            session.add(
-                ScheduleETotalsByCandidate(
-                    candidate_id=row["candidate_id"],
-                    cycle=CYCLE,
-                    support_oppose_indicator=SupportOpposeEnum.SUPPORT,
-                    total=row["support"],
-                )
-            )
-            session.add(
-                ScheduleETotalsByCandidate(
-                    candidate_id=row["candidate_id"],
-                    cycle=CYCLE,
-                    support_oppose_indicator=SupportOpposeEnum.OPPOSE,
-                    total=row["oppose"],
-                )
-            )
-
         now = datetime.now(timezone.utc)
-        for ingestor_name in SPENDING_INGESTOR_NAMES:
-            session.add(
-                IngestionRun(
-                    ingestor_name=ingestor_name,
-                    cycle=CYCLE,
-                    status=IngestionRunStatus.SUCCESS,
-                    started_at=now,
-                    last_run_completed_at=now,
+        for cycle, scale in CYCLE_SCALES.items():
+            for row in rows:
+                session.add(
+                    InsideTotalsByCandidate(
+                        candidate_id=row["candidate_id"],
+                        cycle=cycle,
+                        receipts=row["receipts"] * scale,
+                        disbursements=row["disbursements"] * scale,
+                    )
                 )
-            )
+                session.add(
+                    ScheduleETotalsByCandidate(
+                        candidate_id=row["candidate_id"],
+                        cycle=cycle,
+                        support_oppose_indicator=SupportOpposeEnum.SUPPORT,
+                        total=row["support"] * scale,
+                    )
+                )
+                session.add(
+                    ScheduleETotalsByCandidate(
+                        candidate_id=row["candidate_id"],
+                        cycle=cycle,
+                        support_oppose_indicator=SupportOpposeEnum.OPPOSE,
+                        total=row["oppose"] * scale,
+                    )
+                )
+
+            for ingestor_name in SPENDING_INGESTOR_NAMES:
+                session.add(
+                    IngestionRun(
+                        ingestor_name=ingestor_name,
+                        cycle=cycle,
+                        status=IngestionRunStatus.SUCCESS,
+                        started_at=now,
+                        last_run_completed_at=now,
+                    )
+                )
 
         await session.flush()
         # mv_election_spending_summary is derived FROM mv_candidate_spending_summary,
