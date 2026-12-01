@@ -1,3 +1,5 @@
+import { GAVEL_PARTS, GavelShapes } from "./gavelShape";
+
 export default function Gavel({
   width = 32,
   height = 32,
@@ -55,25 +57,7 @@ export default function Gavel({
         filter="url(#glow-blur)"
       />
 
-      {/* Top cap */}
-      <rect x="5.3" y="6.55" width="3.5" height="0.5" rx="0.4" />
-      {/* Bottom cap */}
-      <rect x="5.3" y="10.95" width="3.5" height="0.5" rx="0.4" />
-      {/* Head */}
-      <rect
-        x="5.8"
-        y="7.5"
-        width="2.5"
-        height="3"
-        fill="none"
-        stroke="var(--color-ink)"
-        strokeWidth="0.35"
-        rx="0.2"
-      />
-      {/* Handle */}
-      <rect x="8.15" y="8.55" width="4" height="0.8" rx="0.4" />
-      {/* Strike plate */}
-      <rect x="4.15" y="12.08" width="5.5" height="0.9" rx="0.4" />
+      <GavelShapes parts={GAVEL_PARTS} stroke="var(--color-ink)" />
     </svg>
   );
 }
