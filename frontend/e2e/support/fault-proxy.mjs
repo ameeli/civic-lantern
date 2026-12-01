@@ -6,7 +6,7 @@
 //   DELETE /__faults  clears the rules
 //   GET    /__faults  the request log since the last PUT/DELETE
 //
-// Every other request goes through the first rule whose `match` regex matches
+// Every other request goes through the first rule whose fixed `match` pattern matches
 // its path and query (rules with `times` stop matching after that many hits),
 // or straight to the backend. A rule does one of:
 //   status [+ body, contentType]  answer with that status (body defaults to JSON)
@@ -17,6 +17,15 @@ import http from "node:http";
 
 const port = Number(process.env.FAULT_PROXY_PORT);
 const upstream = new URL(process.env.FAULT_PROXY_UPSTREAM).origin;
+
+// Only the patterns used by the fault suite are supported. HTTP control input
+// selects a precompiled pattern; it never supplies regular-expression syntax.
+const patterns = new Map([
+  ["/election-spending/cycles$", /\/election-spending\/cycles$/],
+  ["/election-spending/2022$", /\/election-spending\/2022$/],
+  ["(/election-spending/|[?&]cycle=)2022", /(\/election-spending\/|[?&]cycle=)2022/],
+  ["office=S.*cycle=2022|cycle=2022.*office=S", /office=S.*cycle=2022|cycle=2022.*office=S/],
+]);
 
 let rules = [];
 let hits = [];
@@ -58,7 +67,7 @@ function control(req, res) {
         reset(next);
         reply(200, { ok: true });
       },
-      (error) => reply(400, { error: String(error) }),
+      () => reply(400, { error: "invalid JSON" }),
     );
   }
   reply(405, { error: "method not allowed" });
@@ -76,9 +85,9 @@ function forward(req, res, url) {
       upstreamRes.pipe(res);
     },
   );
-  upstreamReq.on("error", (error) => {
+  upstreamReq.on("error", () => {
     res.writeHead(502, { "content-type": "text/plain" });
-    res.end(`fault proxy: ${error.message}`);
+    res.end("fault proxy: upstream request failed");
   });
   req.pipe(upstreamReq);
 }
@@ -89,7 +98,7 @@ http
 
     const index = rules.findIndex(
       (rule, i) =>
-        new RegExp(rule.match).test(req.url) &&
+        patterns.get(rule.match)?.test(req.url) &&
         (rule.times === undefined || hits[i] < rule.times),
     );
     const rule = rules[index];
