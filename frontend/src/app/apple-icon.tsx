@@ -29,7 +29,7 @@ export default function AppleIcon() {
         fill={ICON_INK}
         xmlns="http://www.w3.org/2000/svg"
       >
-        <GavelShapes parts={GAVEL_ICON_PARTS} stroke={ICON_INK} />
+        {GavelShapes({ parts: GAVEL_ICON_PARTS, stroke: ICON_INK })}
       </svg>
     </div>,
     size,

@@ -20,7 +20,7 @@ export default function Icon() {
       xmlns="http://www.w3.org/2000/svg"
     >
       <circle cx="8" cy="9.7" r="5.5" fill={ICON_PAPER} />
-      <GavelShapes parts={GAVEL_ICON_PARTS} stroke={ICON_INK} />
+      {GavelShapes({ parts: GAVEL_ICON_PARTS, stroke: ICON_INK })}
     </svg>,
     size,
   );
