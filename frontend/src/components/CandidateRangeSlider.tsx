@@ -159,7 +159,7 @@ export default function CandidateRangeSlider({
 
   return (
     <div className="flex flex-col items-center gap-0 font-headline select-none">
-      <span className="text-sm font-semibold italic text-breadcrumb-text -mb-4">
+      <span className="text-sm font-semibold italic text-breadcrumb-text sm:-mb-4">
         Candidates in range: {count}
       </span>
       <div className="flex justify-between w-full max-w-105 text-xs text-breadcrumb-text">
@@ -207,8 +207,10 @@ export default function CandidateRangeSlider({
         />
       </div>
 
-      <div className="flex justify-between w-full max-w-105 gap-4">
+      <div className="flex flex-wrap justify-between w-full max-w-105 gap-4">
         <input
+          id="min-total-spending"
+          name="min-total-spending"
           aria-label="Minimum total spending amount"
           value={minText}
           onChange={(e) => setMinText(e.target.value)}
@@ -216,9 +218,11 @@ export default function CandidateRangeSlider({
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur();
           }}
-          className="border-ink-thin bg-transparent px-2 py-1 text-xs w-1/2 text-center"
+          className="border-ink-thin bg-transparent px-2 py-1 text-xs field-sizing-content min-w-24 sm:min-w-[calc(50%-0.5rem)] shrink-0 text-center"
         />
         <input
+          id="max-total-spending"
+          name="max-total-spending"
           aria-label="Maximum total spending amount"
           value={maxText}
           onChange={(e) => setMaxText(e.target.value)}
@@ -226,7 +230,7 @@ export default function CandidateRangeSlider({
           onKeyDown={(e) => {
             if (e.key === "Enter") e.currentTarget.blur();
           }}
-          className="border-ink-thin bg-transparent px-2 py-1 text-xs w-1/2 text-center"
+          className="border-ink-thin bg-transparent px-2 py-1 text-xs field-sizing-content min-w-24 sm:min-w-[calc(50%-0.5rem)] shrink-0 text-center"
         />
       </div>
     </div>

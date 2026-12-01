@@ -218,4 +218,74 @@ test.describe("Candidate spending pack chart: dollar-range slider", () => {
     await page.locator('circle[opacity="0.7"]').first().click();
     await expect(minHandle).toHaveCount(0);
   });
+
+  // Phone widths: the slider used to be 45% of the chart card (a ~125px track
+  // at 375px), which clipped the dollar inputs to misleading amounts and
+  // wrapped the count label over the lower bound label.
+  for (const width of [320, 375]) {
+    test(`slider stays usable and shows full dollar amounts at ${width}px`, async ({
+      page,
+    }) => {
+      const expected = await fetchSenateDefaultRange();
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto(`/?cycle=${CYCLE}`);
+      await page.locator("circle.fill-office-senate").click();
+      const countLabel = page.getByText(/Candidates in range: \d+/);
+      await expect(countLabel).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+
+      const minInput = page.getByLabel("Minimum total spending amount");
+      const maxInput = page.getByLabel("Maximum total spending amount");
+      await expect(minInput).toHaveValue(
+        formatDollarsFull(expected.defaultMin),
+      );
+      await expect(maxInput).toHaveValue(formatDollarsFull(expected.max));
+
+      // The whole value is visible: nothing overflows the input's content box.
+      for (const input of [minInput, maxInput]) {
+        const { clientWidth, scrollWidth } = await input.evaluate((el) => ({
+          clientWidth: el.clientWidth,
+          scrollWidth: el.scrollWidth,
+        }));
+        expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+      }
+
+      // The track spans the chart's width, not a sliver of it.
+      const track = page
+        .getByRole("slider", { name: "Minimum total spending" })
+        .locator("..");
+      const trackBox = await track.boundingBox();
+      const chartBox = await page
+        .locator("svg", { has: page.locator("circle.fill-office-senate") })
+        .boundingBox();
+      if (!trackBox || !chartBox) throw new Error("missing layout box");
+      expect(trackBox.width).toBeGreaterThanOrEqual(chartBox.width * 0.9);
+
+      // The count label sits entirely above the bound labels.
+      const labelBox = await countLabel.boundingBox();
+      const boundsRowBox = await track
+        .locator("xpath=preceding-sibling::div[1]")
+        .boundingBox();
+      if (!labelBox || !boundsRowBox) throw new Error("missing label box");
+      expect(labelBox.y + labelBox.height).toBeLessThanOrEqual(boundsRowBox.y);
+
+      for (const input of [minInput, maxInput]) {
+        await input.fill("$145,000,000");
+        await expect(input).toHaveValue("$145,000,000");
+        const { clientWidth, scrollWidth } = await input.evaluate((el) => ({
+          clientWidth: el.clientWidth,
+          scrollWidth: el.scrollWidth,
+        }));
+        expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+        const inputBox = await input.boundingBox();
+        if (!inputBox) throw new Error("missing input box");
+        expect(inputBox.x).toBeGreaterThanOrEqual(0);
+        expect(inputBox.x + inputBox.width).toBeLessThanOrEqual(width);
+      }
+
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth),
+      ).toBeLessThanOrEqual(width);
+    });
+  }
 });
