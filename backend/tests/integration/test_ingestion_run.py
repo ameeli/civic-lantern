@@ -226,14 +226,12 @@ class TestIngestionRunServiceReadyCycles:
         candidate = Candidate(candidate_id=f"C{cycle}", name="Test Candidate")
         async_db.add(candidate)
         await async_db.flush()
-        # Decimal is the correct runtime type for a Numeric column; the
-        # classic Column()-mapping mypy plugin can't infer that generically.
         async_db.add(
             InsideTotalsByCandidate(
                 candidate_id=candidate.candidate_id,
                 cycle=cycle,
-                receipts=Decimal("100.00"),  # type: ignore[arg-type]
-                disbursements=Decimal("50.00"),  # type: ignore[arg-type]
+                receipts=Decimal("100.00"),
+                disbursements=Decimal("50.00"),
             )
         )
         async_db.add(
@@ -241,7 +239,7 @@ class TestIngestionRunServiceReadyCycles:
                 candidate_id=candidate.candidate_id,
                 cycle=cycle,
                 support_oppose_indicator=SupportOpposeEnum.SUPPORT,
-                total=Decimal("25.00"),  # type: ignore[arg-type]
+                total=Decimal("25.00"),
             )
         )
         await async_db.commit()

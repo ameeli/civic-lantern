@@ -147,7 +147,7 @@ class IngestionRunService(BaseService[IngestionRun]):
             if not ready:
                 break
             cycle_col = ingestion.model.cycle
-            with_rows = select(cycle_col.distinct()).where(cycle_col.in_(ready))
+            with_rows = select(cycle_col).distinct().where(cycle_col.in_(ready))
             ready &= set((await self.db.execute(with_rows)).scalars().all())
         # The query filters IngestionRun.cycle.isnot(None); mypy can't know that.
         return sorted((c for c in ready if c is not None), reverse=True)

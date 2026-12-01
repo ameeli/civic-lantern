@@ -1,4 +1,8 @@
-from sqlalchemy import Column, Integer, Numeric, String
+from decimal import Decimal
+from typing import Optional
+
+from sqlalchemy import Numeric
+from sqlalchemy.orm import Mapped, mapped_column
 
 from civic_lantern.db.models.base import ViewBase
 
@@ -14,15 +18,15 @@ class MvCandidateSpendingSummary(ViewBase):
 
     __tablename__ = "mv_candidate_spending_summary"
 
-    candidate_id = Column(String, primary_key=True)
-    cycle = Column(Integer, primary_key=True)
+    candidate_id: Mapped[str] = mapped_column(primary_key=True)
+    cycle: Mapped[int] = mapped_column(primary_key=True)
 
-    inside_receipts = Column(Numeric(15, 2))
-    inside_disbursements = Column(Numeric(15, 2))
-    outside_support = Column(Numeric(15, 2))
-    outside_oppose = Column(Numeric(15, 2))
-    influence_ratio = Column(Numeric(10, 2))
-    vulnerability_factor = Column(Numeric(10, 2))
+    inside_receipts: Mapped[Optional[Decimal]] = mapped_column(Numeric(15, 2))
+    inside_disbursements: Mapped[Optional[Decimal]] = mapped_column(Numeric(15, 2))
+    outside_support: Mapped[Optional[Decimal]] = mapped_column(Numeric(15, 2))
+    outside_oppose: Mapped[Optional[Decimal]] = mapped_column(Numeric(15, 2))
+    influence_ratio: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 2))
+    vulnerability_factor: Mapped[Optional[Decimal]] = mapped_column(Numeric(10, 2))
 
     def __repr__(self) -> str:
         return (

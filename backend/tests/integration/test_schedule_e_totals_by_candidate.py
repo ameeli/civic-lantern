@@ -34,20 +34,18 @@ async def seeded(async_db: AsyncSession):
         candidates=[
             Candidate(candidate_id="P001", name="Alice", state="CA", party="DEM"),
         ],
-        # Decimal is the correct runtime type for a Numeric column; the
-        # classic Column()-mapping mypy plugin can't infer that generically.
         rows=[
             ScheduleETotalsByCandidate(
                 candidate_id="P001",
                 cycle=2024,
                 support_oppose_indicator=SupportOpposeEnum.SUPPORT,
-                total=Decimal("2000000.00"),  # type: ignore[arg-type]
+                total=Decimal("2000000.00"),
             ),
             ScheduleETotalsByCandidate(
                 candidate_id="P001",
                 cycle=2024,
                 support_oppose_indicator=SupportOpposeEnum.OPPOSE,
-                total=Decimal("500000.00"),  # type: ignore[arg-type]
+                total=Decimal("500000.00"),
             ),
         ],
     )

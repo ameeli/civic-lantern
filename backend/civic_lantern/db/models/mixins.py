@@ -1,5 +1,7 @@
-from sqlalchemy import DDL, Column, DateTime, event, func
-from sqlalchemy.orm import declarative_mixin
+from datetime import datetime
+
+from sqlalchemy import DDL, DateTime, event, func
+from sqlalchemy.orm import Mapped, mapped_column
 
 CREATE_FUNC_DDL = DDL("""
     CREATE OR REPLACE FUNCTION set_updated_at()
@@ -12,15 +14,12 @@ CREATE_FUNC_DDL = DDL("""
 """)
 
 
-@declarative_mixin
 class TimestampMixin:
-    created_at = Column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
     )
-    updated_at = Column(
-        DateTime(timezone=True),
-        server_default=func.now(),
-        nullable=False,
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
     )
 
     @classmethod
