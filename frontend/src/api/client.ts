@@ -38,47 +38,49 @@ export class ApiError extends Error {
   }
 }
 
+// One retry rides out a transient blip (a backend restart, a gateway 502, a
+// dropped socket) without turning it into an error on the page.
+const RETRY_DELAY_MS = 250;
+
 /*
-Responses are kept in the shared remote cache until the nightly ingestion revalidates 
-FEC_DATA_TAG, with a daily fallback.
+Every backend call is an idempotent GET, so a 5xx or network failure is retried once.
+A 4xx is the backend's real answer and is returned as-is.
  */
-export async function apiFetch<T>(endpoint: string): Promise<T> {
-  "use cache: remote";
-  cacheTag(FEC_DATA_TAG);
-  cacheLife("days");
-
-  const method = "GET";
-  const url = `${requiredEnv("API_URL")}${endpoint}`;
-  const headers = {
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${requiredEnv("BACKEND_API_KEY")}`,
+async function request(url: string): Promise<{ res: Response; body: string }> {
+  const init = {
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${requiredEnv("BACKEND_API_KEY")}`,
+    },
   };
-
-  let res: Response;
-  try {
-    res = await fetch(url, { method, headers });
-  } catch (error) {
-    throw new ApiError(
-      method,
-      url,
-      undefined,
-      `request failed: ${describe(error)}`,
-      { cause: error },
-    );
+  for (let attempt = 0; ; attempt += 1) {
+    let res: Response | undefined;
+    try {
+      res = await fetch(
+        url,
+        attempt === 0
+          ? init
+          : { ...init, signal: new AbortController().signal },
+      );
+      const body = await res.text();
+      if (res.status < 500 || attempt === 1) return { res, body };
+    } catch (error) {
+      if (attempt === 1 || (res && res.status >= 400 && res.status < 500)) {
+        throw new ApiError(
+          "GET",
+          url,
+          res?.status,
+          `${res ? "reading the body" : "request"} failed: ${describe(error)}`,
+          { cause: error },
+        );
+      }
+    }
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
   }
+}
 
-  let body: string;
-  try {
-    body = await res.text();
-  } catch (error) {
-    throw new ApiError(
-      method,
-      url,
-      res.status,
-      `reading the body failed: ${describe(error)}`,
-      { cause: error },
-    );
-  }
+function parse<T>(res: Response, body: string, url: string): T {
+  const method = "GET";
 
   if (!res.ok) {
     throw new ApiError(method, url, res.status, truncate(body));
@@ -103,4 +105,37 @@ function describe(error: unknown): string {
   return error.cause instanceof Error
     ? `${error.message}: ${error.cause.message}`
     : error.message;
+}
+
+/*
+Responses are kept in the shared remote cache until the nightly ingestion revalidates
+FEC_DATA_TAG, with a daily fallback. Failures are thrown, so they are never cached.
+ */
+export async function apiFetch<T>(endpoint: string): Promise<T> {
+  "use cache: remote";
+  cacheTag(FEC_DATA_TAG);
+  cacheLife("days");
+
+  const url = `${requiredEnv("API_URL")}${endpoint}`;
+  const { res, body } = await request(url);
+  return parse<T>(res, body, url);
+}
+
+/*
+Like apiFetch, but a 404 resolves to null. The miss is cached only briefly, so a
+resource that appears later (e.g. a summary row written after its cycle went live)
+is picked up within minutes rather than at the next revalidation.
+ */
+export async function apiFetchOrNull<T>(endpoint: string): Promise<T | null> {
+  "use cache: remote";
+  cacheTag(FEC_DATA_TAG);
+
+  const url = `${requiredEnv("API_URL")}${endpoint}`;
+  const { res, body } = await request(url);
+  if (res.status === 404) {
+    cacheLife("minutes");
+    return null;
+  }
+  cacheLife("days");
+  return parse<T>(res, body, url);
 }

@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { apiFetch } from "./client";
+import { apiFetch, apiFetchOrNull } from "./client";
 import type {
   CandidateSpending,
   CandidateSpendingList,
@@ -17,8 +17,9 @@ export const listReadyCycles = () => {
   return apiFetch<number[]>("/election-spending/cycles");
 };
 
+/* A cycle's headline totals, or null when the backend has no summary for it (404). */
 export const getElectionSpendingByCycle = cache((cycle: number) => {
-  return apiFetch<ElectionSpending>(`/election-spending/${cycle}`);
+  return apiFetchOrNull<ElectionSpending>(`/election-spending/${cycle}`);
 });
 
 export const listCandidatesSpending = (
