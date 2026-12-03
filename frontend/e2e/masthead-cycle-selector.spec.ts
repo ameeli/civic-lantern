@@ -9,7 +9,9 @@ const cycleSelect = (page: Page) =>
 const mastheadTitle = (page: Page) =>
   page.getByRole("heading", { name: "The Civic Lantern", exact: true });
 const headline = (page: Page) =>
-  page.getByRole("heading", { name: /Super PAC Cash/ });
+  page.getByRole("heading", {
+    name: "Grassroots Fundraising vs. Megadonor Spending: Which One Funds Your Candidate?",
+  });
 const dateLine = (page: Page) =>
   page.getByText(/day, /).filter({ visible: true });
 
