@@ -96,16 +96,16 @@ Settings are defined in `civic_lantern/core/config.py` (`Settings`, a
 pydantic-settings model) and loaded from `backend/.env`. `get_settings()` is
 `lru_cache`d — one instance per process.
 
-| Variable                  | Required                             | Purpose                                                                                                                                    |
-| ------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `DATABASE_URL_ASYNC`      | yes                                  | Async (asyncpg) connection string used by the app                                                                                          |
-| `TEST_DATABASE_URL_ASYNC` | tests only                           | Async connection string for integration tests; never set it in deployed jobs                                                               |
-| `FEC_API_KEY`             | no (needed for ingestion)            | API key for api.open.fec.gov, sent as an `api_key` query param                                                                             |
-| `API_KEYS`                | yes, for the API                     | Comma-separated bearer keys `/api/v1` accepts; normally one, two only mid-rotation. Unset means every API request gets a 500 (fail closed) |
-| `EXPOSE_DOCS`             | no (default `false`)                 | Serve `/docs`, `/redoc` and `/openapi.json`. Turn on only in a local `.env`, never in production                                           |
-| `ALLOWED_ORIGINS`         | no (default `http://localhost:3000`) | Comma-separated CORS origins                                                                                                               |
-| `ENVIRONMENT`             | no (default `development`)           | Environment label                                                                                                                          |
-| `DEBUG`                   | no (default `True`)                  | Debug flag                                                                                                                                 |
+| Variable | Required | Purpose |
+|---|---|---|
+| `DATABASE_URL_ASYNC` | yes | Async (asyncpg) connection string used by the app |
+| `TEST_DATABASE_URL_ASYNC` | tests only | Async connection string for integration tests; never set it in deployed jobs |
+| `FEC_API_KEY` | no (needed for ingestion) | API key for api.open.fec.gov, sent as an `api_key` query param |
+| `API_KEYS` | yes, for the API | Comma-separated bearer keys `/api/v1` accepts; normally one, two only mid-rotation. Unset means every API request gets a 500 (fail closed) |
+| `EXPOSE_DOCS` | no (default `false`) | Serve `/docs`, `/redoc` and `/openapi.json`. Turn on only in a local `.env`, never in production |
+| `ALLOWED_ORIGINS` | no (default `http://localhost:3000`) | Comma-separated CORS origins |
+| `ENVIRONMENT` | no (default `development`) | Environment label |
+| `DEBUG` | no (default `True`) | Debug flag |
 
 ## Database
 
@@ -132,7 +132,6 @@ All four tables carry `created_at`/`updated_at` via `TimestampMixin` (see [Trigg
 ### Materialized views
 
 **`mv_candidate_spending_summary`** — per-candidate, per-cycle inside vs. outside spending, with a unique index on `(candidate_id, cycle)` (required for concurrent refresh). Aggregates `inside_totals_by_candidate` and `schedule_e_totals_by_candidate` (LEFT JOINed so a candidate appears even with only one side of data), then computes:
-
 - `influence_ratio = (outside_support + outside_oppose) / inside_disbursements`
 - `vulnerability_factor = outside_oppose / inside_disbursements`
 
@@ -183,24 +182,24 @@ and the docs are off unless `EXPOSE_DOCS` is on.
 
 **`/api/v1/candidates`** (`api/routers/candidates.py`)
 
-| Method | Path                       | Query params                                                     | Returns                                             |
-| ------ | -------------------------- | ---------------------------------------------------------------- | --------------------------------------------------- |
-| GET    | `/`                        | `state`, `office`, `cycle`, `limit`/`offset`, `sort_by`, `order` | Paginated list of candidates                        |
-| GET    | `/{candidate_id}`          | —                                                                | Single candidate (404 if not found)                 |
-| GET    | `/{candidate_id}/spending` | —                                                                | That candidate's spending summary across all cycles |
+| Method | Path | Query params | Returns |
+|---|---|---|---|
+| GET | `/` | `state`, `office`, `cycle`, `limit`/`offset`, `sort_by`, `order` | Paginated list of candidates |
+| GET | `/{candidate_id}` | — | Single candidate (404 if not found) |
+| GET | `/{candidate_id}/spending` | — | That candidate's spending summary across all cycles |
 
 **`/api/v1/candidate-spending`** (`api/routers/candidate_spending.py`)
 
-| Method | Path | Query params                                                                                                     | Returns                                                                                                          |
-| ------ | ---- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| GET    | `/`  | `cycle`, `office` (`P`/`S`/`H`), `limit`/`offset`, `sort_by` (e.g. `total_spending`, `influence_ratio`), `order` | Paginated candidate spending summaries, joined with candidate info; only candidates with positive total spending |
+| Method | Path | Query params | Returns |
+|---|---|---|---|
+| GET | `/` | `cycle`, `office` (`P`/`S`/`H`), `limit`/`offset`, `sort_by` (e.g. `total_spending`, `influence_ratio`), `order` | Paginated candidate spending summaries, joined with candidate info; only candidates with positive total spending |
 
 **`/api/v1/election-spending`** (`api/routers/election_spending.py`)
 
-| Method | Path       | Query params | Returns                                                                  |
-| ------ | ---------- | ------------ | ------------------------------------------------------------------------ |
-| GET    | `/`        | —            | All cycle-level spending summaries, newest first                         |
-| GET    | `/{cycle}` | —            | One cycle's summary (must be an even year, 1980–current; 404 if no data) |
+| Method | Path | Query params | Returns |
+|---|---|---|---|
+| GET | `/` | — | All cycle-level spending summaries, newest first |
+| GET | `/{cycle}` | — | One cycle's summary (must be an even year, 1980–current; 404 if no data) |
 
 `committees`, `inside_totals_by_candidate`, and `schedule_e_totals_by_candidate`
 have services (`services/data/`) but no HTTP routers — they're populated by
@@ -234,12 +233,12 @@ the ingestion pipeline only.
 5. After the batch, the manager refreshes both materialized views when needed
    (see [Materialized views](#materialized-views)).
 
-| Ingestion                     | Scope       | FEC data                                             | Upserts into                     |
-| ----------------------------- | ----------- | ---------------------------------------------------- | -------------------------------- |
-| `COMMITTEES_INGESTION`        | date window | `/v1/committees/`                                    | `committees`                     |
-| `CANDIDATES_INGESTION`        | date window | `/v1/candidates/`                                    | `candidates`                     |
-| `INSIDE_TOTALS_INGESTION`     | per cycle   | `/v1/candidates/totals/`, plus committee corrections | `inside_totals_by_candidate`     |
-| `SCHEDULE_E_TOTALS_INGESTION` | per cycle   | `/v1/schedules/schedule_e/totals/by_candidate/`      | `schedule_e_totals_by_candidate` |
+| Ingestion | Scope | FEC data | Upserts into |
+|---|---|---|---|
+| `COMMITTEES_INGESTION` | date window | `/v1/committees/` | `committees` |
+| `CANDIDATES_INGESTION` | date window | `/v1/candidates/` | `candidates` |
+| `INSIDE_TOTALS_INGESTION` | per cycle | `/v1/candidates/totals/`, plus committee corrections | `inside_totals_by_candidate` |
+| `SCHEDULE_E_TOTALS_INGESTION` | per cycle | `/v1/schedules/schedule_e/totals/by_candidate/` | `schedule_e_totals_by_candidate` |
 
 **Running ingestion:** the CLI runs the nightly routine with no arguments, or
 chosen entities with `--entities` (and `--cycle` for the two totals ingestors).
