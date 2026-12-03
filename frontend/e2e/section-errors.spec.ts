@@ -4,6 +4,7 @@ import {
   type APIRequestContext,
   type Page,
 } from "@playwright/test";
+import { HEADLINE } from "@/app/headline";
 
 // Drives e2e/support/fault-proxy.mjs, which playwright.config.ts puts between
 // the app and the backend.
@@ -51,7 +52,10 @@ async function expectPageIntact(page: Page, cycle: number) {
   ).toBeVisible();
   await expect(cycleSelect(page)).toHaveValue(String(cycle));
   await expect(
-    page.getByRole("heading", { name: /Who Controls the Election Narrative/ }),
+    page.getByRole("heading", {
+      name: HEADLINE,
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(
     page.getByText("Something went wrong loading election data."),

@@ -9,6 +9,10 @@ cycle it shows the split between direct campaign spending and independent
 with a zoomable D3 pack chart. Inside an office, a range slider scopes the
 chart to candidates whose total spending falls within a chosen dollar range.
 
+The dashboard headline fills the available width, scaling continuously with
+its container: one line on wide layouts, two on medium layouts, and three
+individually sized phrases on small layouts.
+
 ## Tech Stack
 
 - **Framework:** Next.js 16 (App Router), React 19, TypeScript 5
@@ -62,6 +66,7 @@ e2e/
 ├── candidate-range-slider.spec.ts  # Playwright spec for the range slider (needs the backend running)
 ├── cycle-switch-loading.spec.ts    # Cycle switch never blanks: loading bar over the select, masthead + loader on a full-page fallback
 ├── chart-cycle-switch.spec.ts      # Range resets across cycles and empty-range recovery (needs the backend running)
+├── headline-fit.spec.ts            # Dashboard headline fills each line across phone, tablet, and desktop widths
 ├── masthead-date.spec.ts           # Masthead shows the reader's date for their x-vercel-ip-timezone
 ├── masthead-cycle-selector.spec.ts # Cycle selector stays inside the masthead across screen sizes
 ├── masthead-title.spec.ts          # Playwright spec: masthead title stays on one line above the date at phone widths

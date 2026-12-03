@@ -1,4 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
+import { HEADLINE } from "@/app/headline";
 
 // The election cycle selector belongs to the masthead: on the title's line on
 // large screens, under the date on smaller ones, and above the masthead rule
@@ -9,7 +10,9 @@ const cycleSelect = (page: Page) =>
 const mastheadTitle = (page: Page) =>
   page.getByRole("heading", { name: "The Civic Lantern", exact: true });
 const headline = (page: Page) =>
-  page.getByRole("heading", { name: /Super PAC Cash/ });
+  page.getByRole("heading", {
+    name: HEADLINE,
+  });
 const dateLine = (page: Page) =>
   page.getByText(/day, /).filter({ visible: true });
 

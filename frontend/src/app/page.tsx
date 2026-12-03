@@ -8,6 +8,9 @@ import {
   resolveDashboardCycle,
   type DashboardCycle,
 } from "@/utils/resolveDashboardCycle";
+import { HEADLINE_PHRASES } from "@/app/headline";
+
+const [fundraising, spending, question] = HEADLINE_PHRASES;
 
 export const instant = false;
 
@@ -55,9 +58,27 @@ async function HomeContent({
 
   return (
     <div className="grid grid-cols-12 gap-x-4 gap-y-1">
-      <div className="col-span-12 mb-3 flex flex-col items-center gap-2">
-        <h1 className="font-headline font-semibold text-3xl text-center">
-          Candidate vs. Super PAC Cash: Who Controls the Election Narrative?
+      <div className="@container col-span-12 mb-3 flex flex-col items-center gap-2">
+        {/*
+          Every line spans the container, like a magazine cover: one line on
+          wide containers, two below 50rem, and one phrase per line below 30rem.
+          Each line's cqi size is tuned to the wording in headline.ts, in
+          font-headline, so rewording means re-measuring them. Geometric
+          precision keeps Linux font hinting from rounding glyph widths beyond
+          the container.
+        */}
+        <h1 className="font-headline font-semibold text-center leading-tight whitespace-nowrap [text-rendering:geometricPrecision] @min-[50rem]:text-[2.58cqi]">
+          <span className="@max-[50rem]:block @min-[30rem]:@max-[50rem]:text-[4.42cqi]">
+            <span className="@max-[30rem]:block @max-[30rem]:text-[9.22cqi]">
+              {fundraising}
+            </span>{" "}
+            <span className="@max-[30rem]:block @max-[30rem]:text-[8.66cqi]">
+              {spending}
+            </span>
+          </span>{" "}
+          <span className="@max-[50rem]:block @max-[50rem]:text-[6.27cqi]">
+            {question}
+          </span>
         </h1>
         {unavailableCycle !== undefined && (
           <p role="status" className="text-md italic text-center text-balance">
