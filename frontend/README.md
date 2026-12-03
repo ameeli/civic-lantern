@@ -40,6 +40,8 @@ src/
 │   ├── SpendingPackChart.tsx         # Client component: D3 zoomable circle pack
 │   ├── SpendingPackChart.utils.ts    # Pure D3 class/label/text-wrap helpers for the pack chart
 │   ├── SpendingPackChart.types.ts    # Pack chart node/datum types
+│   ├── StackedSlot.tsx               # Overlapping layers reserve space for the tallest chart context
+│   ├── SpendingKey.tsx               # Candidate spending definitions with chart-matched swatches
 │   ├── CandidateRangeSlider.tsx      # Dual-handle dollar-range slider for the zoomed-in office
 │   ├── CandidateRangeSlider.utils.ts # Pure range clamping and candidate-count binary search
 │   ├── ChartBreadcrumb.tsx           # Breadcrumb nav for the pack chart drill-down
@@ -162,6 +164,16 @@ is missing or stale:
   spending falls inside each office's range (by default, the top 30
   spenders), and splits each candidate's spending into `Inside` /
   `Outside Support` / `Outside Oppose` leaves for the D3 pack layout.
+- The chart reserves one slot below its circles for context. At All Races,
+  it says "Tap or click a circle to explore"; inside an office it shows the
+  range slider; inside a candidate it shows a color key for Independent
+  Support, Independent Opposition, and Direct Campaign Spending. The key's
+  swatches match the spending circles' colors and opacity. The expenditure
+  type explanations appear here instead of in the Election Spending section.
+  The slot sizes to its tallest available layer at the current width, keeping
+  space reserved when navigating between levels. Inactive layers are hidden
+  and inert, and a polite live region announces content changes. Breadcrumb
+  navigation restores the context for the selected level.
 - When zoomed into an office, `CandidateRangeSlider` lets you adjust that
   range by dragging or by typing min/max amounts. The range is capped at 200
   candidates: widening one handle past the cap pulls the other handle in.
