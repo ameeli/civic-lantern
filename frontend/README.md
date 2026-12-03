@@ -39,7 +39,8 @@ src/
 │   ├── CandidateRangeSlider.tsx      # Dual-handle dollar-range slider for the zoomed-in office
 │   ├── CandidateRangeSlider.utils.ts # Pure range clamping and candidate-count binary search
 │   ├── ChartBreadcrumb.tsx           # Breadcrumb nav for the pack chart drill-down
-│   ├── Masthead.tsx                  # Newspaper-style page header with the reader's current date
+│   ├── Masthead.tsx                  # Newspaper-style page header with the reader's current date and a cycle selector slot
+│   ├── MastheadCycleSelector.tsx     # The masthead's CycleSelector for the resolved dashboard cycle; nothing if discovery failed
 │   ├── MastheadTitle.tsx             # "The Civic Lantern" title, shared by Masthead and PageLoading
 │   ├── CycleSelector.tsx             # Election-cycle select; switches cycle in a transition, the current page stays up meanwhile
 │   ├── CycleLoadingBar.tsx           # Covers the cycle select with the chosen year and an InkLoadingBar while it loads
@@ -53,6 +54,7 @@ src/
 │   ├── formatMastheadDate.ts    # Masthead date in the reader's time zone (Vercel's x-vercel-ip-timezone; America/New_York fallback)
 │   ├── resolveCycle.ts          # ?cycle= -> a ready cycle (newest by default)
 │   ├── resolveShownCycle.ts     # Falls back to the next ready cycle when a cycle's summary is missing (404)
+│   ├── resolveDashboardCycle.ts # ?cycle= -> ready cycles + shown cycle, shared by the masthead selector and the page body
 │   └── transformToHierarchy.ts  # Per-office candidate lists + active range -> office/candidate/spending-type hierarchy for d3.pack
 └── types/
     └── spending.ts  # TypeScript types mirroring the backend's Pydantic response schemas
