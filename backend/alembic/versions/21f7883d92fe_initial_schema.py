@@ -387,3 +387,8 @@ def downgrade() -> None:
     )
     op.drop_table("candidates")
     # ### end Alembic commands ###
+
+    # Dropping the tables leaves the enum types upgrade() created, which
+    # would make the next upgrade fail with "type already exists".
+    for enum_type in ("support_oppose_enum", "committee_type_enum", "office_enum"):
+        op.execute(f"DROP TYPE IF EXISTS {enum_type}")
