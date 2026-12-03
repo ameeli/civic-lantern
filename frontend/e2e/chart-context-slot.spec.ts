@@ -26,9 +26,7 @@ for (const width of [320, 375, 640, 1024, 1440]) {
     const metrics: unknown[] = [];
 
     async function check(level: string, active: string) {
-      await expect(
-        slot.locator(`[data-slot-layer="${active}"]`),
-      ).toBeVisible();
+      await expect(slot.locator(`[data-slot-layer="${active}"]`)).toBeVisible();
       for (const layer of await slot.locator("[data-slot-layer]").all()) {
         if ((await layer.getAttribute("data-slot-layer")) === active) {
           await expect(layer).not.toHaveAttribute("inert", "");
