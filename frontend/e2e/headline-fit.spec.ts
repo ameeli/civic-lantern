@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { HEADLINE } from "@/app/headline";
 
 // The headline's lines each span the content width, like a magazine cover: one
 // line on wide screens, two at tablet widths, one phrase per line on phones.
@@ -22,7 +23,7 @@ for (const { width, lines } of cases) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
     const headline = page.getByRole("heading", {
-      name: "Grassroots Fundraising vs. Megadonor Spending: Which One Funds Your Candidate?",
+      name: HEADLINE,
       exact: true,
     });
     await expect(headline).toBeVisible();

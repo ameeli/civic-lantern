@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { instant } from "@next/playwright";
+import { HEADLINE } from "@/app/headline";
 
 // Switching the election cycle must never leave the page blank: the current
 // cycle's page stays up with a loading bar over the cycle select until the next
@@ -7,7 +8,7 @@ import { instant } from "@next/playwright";
 // the switch at what the user sees while a slow (cold) cycle loads.
 
 const headline = (page: Page) =>
-  page.getByRole("heading", { name: /Which One Funds Your Candidate\?/ });
+  page.getByRole("heading", { name: HEADLINE, exact: true });
 const cycleSelect = (page: Page) =>
   page.getByRole("combobox", { name: "Election Cycle" });
 const loadingBar = (page: Page) =>
@@ -21,20 +22,18 @@ async function openDashboard(page: Page) {
 // Counts animation frames in which the headline isn't on screen, from now until
 // the current document unloads.
 async function watchForBlankFrames(page: Page) {
-  await page.evaluate(() => {
+  await page.evaluate((headlineText) => {
     const w = window as typeof window & { __blankFrames?: number };
     w.__blankFrames = 0;
     const tick = () => {
       const shown = [...document.querySelectorAll("h1")].some(
-        (h) =>
-          h.textContent?.includes("Which One Funds Your Candidate?") &&
-          h.getClientRects().length > 0,
+        (h) => h.textContent === headlineText && h.getClientRects().length > 0,
       );
       if (!shown) w.__blankFrames! += 1;
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-  });
+  }, HEADLINE);
 }
 
 const blankFrames = (page: Page) =>
