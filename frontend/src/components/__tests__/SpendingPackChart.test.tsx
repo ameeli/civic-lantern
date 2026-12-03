@@ -286,7 +286,7 @@ describe("SpendingPackChart slot under the chart", () => {
     ).toEqual([
       "Independent Support",
       "Independent Opposition",
-      "Direct Campaign Spending",
+      "Campaign Spending",
     ]);
 
     // Each swatch is drawn exactly like one of the chart's spending circles.

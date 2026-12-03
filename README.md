@@ -60,7 +60,7 @@ For setup, schema, and implementation details for each half, see:
 
 The frontend surfaces campaign finance data as a readable, newspaper-style UI. For a given election cycle it displays:
 
-- **Direct Campaign Spending** — total official candidate disbursements (inside money), with plain-language context explaining donation limits and candidate accountability
+- **Campaign Spending** — total official candidate disbursements (inside money), with plain-language context explaining donation limits and candidate accountability
 - **Independent Expenditures** — total outside spending from Super PACs and dark money groups (support + oppose combined), with context on the absence of contribution caps
 
 Use the election-cycle dropdown to switch years. The current dashboard stays visible while an ink-style loading bar covers the dropdown, then updates when the next cycle is ready. On an initial visit or a full page reload, the masthead and a loading bar appear while data loads. See the [frontend guide](frontend/README.md#how-data-flows-in) for data-fetching, section retries, and unavailable-cycle handling.

@@ -4,7 +4,7 @@
 
 The frontend is a Next.js dashboard that visualizes campaign finance data
 served by the [backend API](../backend/README.md). For a given election
-cycle it shows the split between direct campaign spending and independent
+cycle it shows the split between campaign spending and independent
 ("outside") expenditures, and lets you drill into per-candidate spending
 with a zoomable D3 pack chart. Inside an office, a range slider scopes the
 chart to candidates whose total spending falls within a chosen dollar range.
@@ -167,7 +167,7 @@ is missing or stale:
 - The chart reserves one slot below its circles for context. At All Races,
   it says "Tap or click a circle to explore"; inside an office it shows the
   range slider; inside a candidate it shows a color key for Independent
-  Support, Independent Opposition, and Direct Campaign Spending. The key's
+  Support, Independent Opposition, and Campaign Spending. The key's
   swatches match the spending circles' colors and opacity. The expenditure
   type explanations appear here instead of in the Election Spending section.
   The slot sizes to its tallest available layer at the current width, keeping

@@ -26,7 +26,7 @@ export function spendingClass(name: string): string {
 }
 
 export function spendingLabel(name: string): string {
-  if (name === "Inside") return "Direct Campaign Spending";
+  if (name === "Inside") return "Campaign Spending";
   if (name === "Outside Support") return "Independent Support";
   if (name === "Outside Oppose") return "Independent Opposition";
   return name;

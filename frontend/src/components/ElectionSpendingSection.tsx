@@ -65,7 +65,7 @@ export default function ElectionSpendingSection({ cycle }: { cycle: number }) {
       <div className="space-y-7">
         <SpendingCategory
           total={<InsideDisbursements cycle={cycle} />}
-          heading="Direct Campaign Spending"
+          heading="Campaign Spending"
         >
           AKA: Grassroots Fundraising. This is money given directly to a
           candidate&apos;s official campaign. There are strict limits on how
