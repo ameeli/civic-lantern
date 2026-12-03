@@ -39,7 +39,8 @@ src/
 │   ├── CandidateRangeSlider.tsx      # Dual-handle dollar-range slider for the zoomed-in office
 │   ├── CandidateRangeSlider.utils.ts # Pure range clamping and candidate-count binary search
 │   ├── ChartBreadcrumb.tsx           # Breadcrumb nav for the pack chart drill-down
-│   ├── Masthead.tsx                  # Newspaper-style page header with the reader's current date
+│   ├── Masthead.tsx                  # Newspaper-style page header with the reader's current date and a cycle selector slot
+│   ├── MastheadCycleSelector.tsx     # The masthead's CycleSelector for the resolved dashboard cycle; nothing if discovery failed
 │   ├── MastheadTitle.tsx             # "The Civic Lantern" title, shared by Masthead and PageLoading
 │   ├── CycleSelector.tsx             # Election-cycle select; switches cycle in a transition, the current page stays up meanwhile
 │   ├── CycleLoadingBar.tsx           # Covers the cycle select with the chosen year and an InkLoadingBar while it loads
@@ -53,6 +54,7 @@ src/
 │   ├── formatMastheadDate.ts    # Masthead date in the reader's time zone (Vercel's x-vercel-ip-timezone; America/New_York fallback)
 │   ├── resolveCycle.ts          # ?cycle= -> a ready cycle (newest by default)
 │   ├── resolveShownCycle.ts     # Falls back to the next ready cycle when a cycle's summary is missing (404)
+│   ├── resolveDashboardCycle.ts # ?cycle= -> ready cycles + shown cycle, shared by the masthead selector and the page body
 │   └── transformToHierarchy.ts  # Per-office candidate lists + active range -> office/candidate/spending-type hierarchy for d3.pack
 └── types/
     └── spending.ts  # TypeScript types mirroring the backend's Pydantic response schemas
@@ -61,6 +63,7 @@ e2e/
 ├── cycle-switch-loading.spec.ts    # Cycle switch never blanks: loading bar over the select, masthead + loader on a full-page fallback
 ├── chart-cycle-switch.spec.ts      # Range resets across cycles and empty-range recovery (needs the backend running)
 ├── masthead-date.spec.ts           # Masthead shows the reader's date for their x-vercel-ip-timezone
+├── masthead-cycle-selector.spec.ts # Cycle selector stays inside the masthead across screen sizes
 ├── masthead-title.spec.ts          # Playwright spec: masthead title stays on one line above the date at phone widths
 ├── section-errors.spec.ts          # Injected backend failures stay inside their section, retry, and recover
 └── support/fault-proxy.mjs         # Fault-injecting proxy between the e2e app server and the backend
@@ -132,8 +135,12 @@ is missing or stale:
   the totals and chart can stream independently.
 - Each total and the chart sit in a `SectionErrorBoundary`, so a call that
   still fails shows "Couldn't load … Retry" in that spot while the masthead,
-  cycle switcher and other sections render. Cycle discovery also sits in a
-  section boundary beneath the masthead, with an inline retry when it fails.
+  cycle switcher and other sections render. The masthead's cycle selector
+  shares the title's row on large screens and sits under the date on smaller
+  screens, above the masthead rule. It shares the page's cycle resolution,
+  so it selects the cycle actually displayed after any fallback. If cycle
+  discovery fails, the selector is hidden and a section boundary beneath
+  the masthead offers an inline retry; it is also hidden when no cycle is ready.
   The boundaries clear when new server content arrives (a cycle switch,
   Back/Forward, or another section's retry).
 - A cycle can be listed as ready before its summary exists. When
