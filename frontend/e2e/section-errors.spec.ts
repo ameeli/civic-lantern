@@ -5,6 +5,7 @@ import {
   type Page,
 } from "@playwright/test";
 import { HEADLINE } from "@/app/headline";
+import { chart } from "./support/chart";
 
 // Drives e2e/support/fault-proxy.mjs, which playwright.config.ts puts between
 // the app and the backend.
@@ -40,7 +41,8 @@ async function backendCalls(request: APIRequestContext, match: string) {
 const cycleSelect = (page: Page) =>
   page.getByRole("combobox", { name: "Election Cycle" });
 const totals = (page: Page) => page.locator("h3.text-2xl");
-const senateBubble = (page: Page) => page.locator("circle.fill-office-senate");
+const senateBubble = (page: Page) =>
+  chart(page).locator("circle.fill-office-senate");
 // Next's route announcer is also an (empty) alert.
 const sectionErrors = (page: Page) =>
   page.getByRole("alert").filter({ hasText: "Couldn't load" });

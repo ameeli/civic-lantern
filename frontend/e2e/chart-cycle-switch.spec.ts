@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { formatDollarsFull } from "@/utils/formatDollars";
+import { chart } from "./support/chart";
 
 const API_BASE = process.env.API_URL ?? "http://127.0.0.1:8000/api/v1";
 const API_KEY = process.env.BACKEND_API_KEY;
@@ -38,11 +39,12 @@ const minInput = (page: Page) =>
 const maxInput = (page: Page) =>
   page.getByLabel("Maximum total spending amount");
 // Every bubble in the visible layer under House is a candidate.
-const visibleBubbles = (page: Page) => page.locator('circle[opacity="0.7"]');
+const visibleBubbles = (page: Page) =>
+  chart(page).locator('circle[opacity="0.7"]');
 
 async function openHouse(page: Page, cycle: number) {
   await page.goto(`/?cycle=${cycle}`);
-  await page.locator('circle.fill-office-house[opacity="0.7"]').click();
+  await chart(page).locator('circle.fill-office-house[opacity="0.7"]').click();
   await expect(
     page.getByRole("navigation").getByText("House", { exact: true }),
   ).toBeVisible();

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { formatDollars, formatDollarsFull } from "@/utils/formatDollars";
+import { chart } from "./support/chart";
 
 const API_BASE = process.env.API_URL ?? "http://127.0.0.1:8000/api/v1";
 const API_KEY = process.env.BACKEND_API_KEY;
@@ -51,13 +52,13 @@ test.describe("Candidate spending pack chart: dollar-range slider", () => {
     // Depth-3 spending leaves reuse office color classes (e.g. "Outside Support"
     // also renders fill-office-house), so scope to the currently visible layer.
     await expect(
-      page.locator('circle.fill-office-senate[opacity="0.7"]'),
+      chart(page).locator('circle.fill-office-senate[opacity="0.7"]'),
     ).toBeVisible();
     await expect(
-      page.locator('circle.fill-office-house[opacity="0.7"]'),
+      chart(page).locator('circle.fill-office-house[opacity="0.7"]'),
     ).toBeVisible();
     await expect(
-      page.locator('circle.fill-office-president[opacity="0.7"]'),
+      chart(page).locator('circle.fill-office-president[opacity="0.7"]'),
     ).toBeVisible();
 
     expect(errors).toEqual([]);
@@ -67,17 +68,17 @@ test.describe("Candidate spending pack chart: dollar-range slider", () => {
     page,
   }) => {
     await page.goto(`/?cycle=${CYCLE}`);
-    await page.locator("circle.fill-office-senate").click();
+    await chart(page).locator("circle.fill-office-senate").click();
     await expect(page.getByText("Candidates in range: 30")).toBeVisible();
 
     // Only Senate's 30 default candidates should render — not President's or
     // House's, even though they share the same depth in the hierarchy.
-    await expect(page.locator('circle[opacity="0.7"]')).toHaveCount(30);
+    await expect(chart(page).locator('circle[opacity="0.7"]')).toHaveCount(30);
     await expect(
-      page.locator('circle.fill-office-house[opacity="0.7"]'),
+      chart(page).locator('circle.fill-office-house[opacity="0.7"]'),
     ).toHaveCount(0);
     await expect(
-      page.locator('circle.fill-office-president[opacity="0.7"]'),
+      chart(page).locator('circle.fill-office-president[opacity="0.7"]'),
     ).toHaveCount(0);
   });
 
@@ -87,7 +88,7 @@ test.describe("Candidate spending pack chart: dollar-range slider", () => {
     const expected = await fetchSenateDefaultRange();
 
     await page.goto(`/?cycle=${CYCLE}`);
-    await page.locator("circle.fill-office-senate").click();
+    await chart(page).locator("circle.fill-office-senate").click();
 
     // Breadcrumb reflects the drill-in.
     await expect(
@@ -112,10 +113,12 @@ test.describe("Candidate spending pack chart: dollar-range slider", () => {
     page,
   }) => {
     await page.goto(`/?cycle=${CYCLE}`);
-    await page.locator("circle.fill-office-senate").click();
+    await chart(page).locator("circle.fill-office-senate").click();
     await expect(page.getByText("Candidates in range: 30")).toBeVisible();
 
-    const totalBefore = await page.locator('circle[opacity="0.7"]').count();
+    const totalBefore = await chart(page)
+      .locator('circle[opacity="0.7"]')
+      .count();
     expect(totalBefore).toBe(30);
 
     const handle = page.getByRole("slider", { name: "Minimum total spending" });
@@ -145,14 +148,16 @@ test.describe("Candidate spending pack chart: dollar-range slider", () => {
     // The count label updates synchronously from the slider's own state, but
     // the actual SVG rebuild happens a tick later via the parent's effect —
     // poll rather than taking a one-shot count.
-    await expect(page.locator('circle[opacity="0.7"]')).toHaveCount(countAfter);
+    await expect(chart(page).locator('circle[opacity="0.7"]')).toHaveCount(
+      countAfter,
+    );
   });
 
   test("Senate's office-bubble size is unaffected by narrowing its slider range", async ({
     page,
   }) => {
     await page.goto(`/?cycle=${CYCLE}`);
-    const senateCircle = page.locator("circle.fill-office-senate");
+    const senateCircle = chart(page).locator("circle.fill-office-senate");
     const radiusBefore = await senateCircle.getAttribute("r");
 
     await senateCircle.click();
@@ -172,14 +177,18 @@ test.describe("Candidate spending pack chart: dollar-range slider", () => {
       .getByRole("navigation")
       .getByText("All Races", { exact: true })
       .click();
-    await expect(page.locator("circle.fill-office-senate")).toBeVisible();
+    await expect(
+      chart(page).locator("circle.fill-office-senate"),
+    ).toBeVisible();
 
     // The zoom-out animates for 750ms before the range resets and the chart
     // rebuilds, so poll until the radius settles rather than sampling mid-tween.
     await expect
       .poll(async () =>
         Number(
-          await page.locator("circle.fill-office-senate").getAttribute("r"),
+          await chart(page)
+            .locator("circle.fill-office-senate")
+            .getAttribute("r"),
         ),
       )
       .toBeCloseTo(Number(radiusBefore), 1);
@@ -201,21 +210,23 @@ test.describe("Candidate spending pack chart: dollar-range slider", () => {
 
     await page.goto(`/?cycle=${CYCLE}`);
     await expect(
-      page.locator('circle.fill-office-senate[opacity="0.7"]'),
+      chart(page).locator('circle.fill-office-senate[opacity="0.7"]'),
     ).toBeVisible();
     await expect(minHandle).toHaveCount(0);
 
-    await page.locator("circle.fill-office-senate").click();
+    await chart(page).locator("circle.fill-office-senate").click();
     await expect(maxHandle).toHaveAttribute("aria-valuemax", String(senateTop));
 
     await page.getByRole("button", { name: "All Races" }).click();
     await expect(minHandle).toHaveCount(0);
 
-    await page.locator('circle.fill-office-house[opacity="0.7"]').click();
+    await chart(page)
+      .locator('circle.fill-office-house[opacity="0.7"]')
+      .click();
     await expect(maxHandle).toHaveAttribute("aria-valuemax", String(houseTop));
 
     // Drilling into a candidate (one level below the office) hides it again.
-    await page.locator('circle[opacity="0.7"]').first().click();
+    await chart(page).locator('circle[opacity="0.7"]').first().click();
     await expect(minHandle).toHaveCount(0);
   });
 
@@ -229,7 +240,7 @@ test.describe("Candidate spending pack chart: dollar-range slider", () => {
       const expected = await fetchSenateDefaultRange();
       await page.setViewportSize({ width, height: 844 });
       await page.goto(`/?cycle=${CYCLE}`);
-      await page.locator("circle.fill-office-senate").click();
+      await chart(page).locator("circle.fill-office-senate").click();
       const countLabel = page.getByText(/Candidates in range: \d+/);
       await expect(countLabel).toBeVisible();
       await page.evaluate(() => document.fonts.ready);
@@ -255,9 +266,7 @@ test.describe("Candidate spending pack chart: dollar-range slider", () => {
         .getByRole("slider", { name: "Minimum total spending" })
         .locator("..");
       const trackBox = await track.boundingBox();
-      const chartBox = await page
-        .locator("svg", { has: page.locator("circle.fill-office-senate") })
-        .boundingBox();
+      const chartBox = await chart(page).boundingBox();
       if (!trackBox || !chartBox) throw new Error("missing layout box");
       expect(trackBox.width).toBeGreaterThanOrEqual(chartBox.width * 0.9);
 

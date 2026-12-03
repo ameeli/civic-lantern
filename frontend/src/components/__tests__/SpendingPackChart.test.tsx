@@ -5,6 +5,7 @@ import {
   cleanup,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import SpendingPackChart from "@/components/SpendingPackChart";
 import type { CandidatesByOffice } from "@/utils/transformToHierarchy";
@@ -107,21 +108,29 @@ function commitInput(input: HTMLInputElement, text: string) {
   fireEvent.blur(input);
 }
 
+function chartSvg() {
+  return screen.getByTestId("spending-pack-chart");
+}
+
+/** The first chart circle matching `selector`, in any layer. */
+async function findChartCircle(selector: string) {
+  return waitFor(() => {
+    const circle = chartSvg().querySelector(`circle.${selector}`);
+    if (!circle) throw new Error(`circle.${selector} not rendered yet`);
+    return circle;
+  });
+}
+
 /** Candidate bubbles in the visible layer under the focused office. */
-function visibleCandidateCount(container: HTMLElement) {
-  return container.querySelectorAll(
+function visibleCandidateCount() {
+  return chartSvg().querySelectorAll(
     'circle.fill-party-dem[opacity="0.7"], circle.fill-party-rep[opacity="0.7"]',
   ).length;
 }
 
 async function renderFocusedOnHouse() {
   const view = render(<SpendingPackChart cycle={CYCLE_A} data={DATA_A} />);
-  const house = await waitFor(() => {
-    const circle = view.container.querySelector("circle.fill-office-house");
-    if (!circle) throw new Error("House bubble not rendered yet");
-    return circle;
-  });
-  fireEvent.click(house);
+  fireEvent.click(await findChartCircle("fill-office-house"));
   await screen.findByText("Candidates in range: 10");
   return view;
 }
@@ -138,21 +147,21 @@ describe("SpendingPackChart across a cycle change", () => {
     expect(await screen.findByText("Candidates in range: 30")).toBeTruthy();
     expect(minInput().value).toBe("$110,000");
     expect(maxInput().value).toBe("$400,000");
-    expect(visibleCandidateCount(view.container)).toBe(30);
+    expect(visibleCandidateCount()).toBe(30);
   });
 
   it("drops a custom range instead of carrying it into the next cycle", async () => {
     const view = await renderFocusedOnHouse();
     commitInput(minInput(), "$7,000");
     expect(await screen.findByText("Candidates in range: 4")).toBeTruthy();
-    await waitFor(() => expect(visibleCandidateCount(view.container)).toBe(4));
+    await waitFor(() => expect(visibleCandidateCount()).toBe(4));
 
     view.rerender(<SpendingPackChart cycle={CYCLE_B} data={DATA_B} />);
-    await waitFor(() => expect(visibleCandidateCount(view.container)).toBe(30));
+    await waitFor(() => expect(visibleCandidateCount()).toBe(30));
 
     // Coming back to the first cycle shows its default range again too.
     view.rerender(<SpendingPackChart cycle={CYCLE_A} data={DATA_A} />);
-    await waitFor(() => expect(visibleCandidateCount(view.container)).toBe(10));
+    await waitFor(() => expect(visibleCandidateCount()).toBe(10));
     expect(minInput().value).toBe("$1,000");
     expect(screen.getByText("Candidates in range: 10")).toBeTruthy();
   });
@@ -173,17 +182,10 @@ describe("SpendingPackChart across a same-cycle data refresh", () => {
       [office]: candidates(CYCLE_A, office, range(400_000, 40, 10_000)),
     };
     const view = render(<SpendingPackChart cycle={CYCLE_A} data={data} />);
-    const bubble = await waitFor(() => {
-      const circle = view.container.querySelector(
-        `circle.fill-office-${className}`,
-      );
-      if (!circle) throw new Error("Office bubble not rendered yet");
-      return circle;
-    });
-    fireEvent.click(bubble);
+    fireEvent.click(await findChartCircle(`fill-office-${className}`));
     await screen.findByText("Candidates in range: 10");
     commitInput(minInput(), "$7,000");
-    await waitFor(() => expect(visibleCandidateCount(view.container)).toBe(4));
+    await waitFor(() => expect(visibleCandidateCount()).toBe(4));
 
     view.rerender(<SpendingPackChart cycle={CYCLE_A} data={data} />);
     expect(minInput().value).toBe("$7,000");
@@ -191,7 +193,7 @@ describe("SpendingPackChart across a same-cycle data refresh", () => {
 
     view.rerender(<SpendingPackChart cycle={CYCLE_A} data={refreshedData} />);
 
-    await waitFor(() => expect(visibleCandidateCount(view.container)).toBe(30));
+    await waitFor(() => expect(visibleCandidateCount()).toBe(30));
     expect(minInput().value).toBe("$110,000");
     expect(maxInput().value).toBe("$400,000");
     expect(screen.getByText("Candidates in range: 30")).toBeTruthy();
@@ -201,13 +203,13 @@ describe("SpendingPackChart across a same-cycle data refresh", () => {
 
 describe("SpendingPackChart with an empty range", () => {
   it("explains the empty chart and offers to reset the range", async () => {
-    const view = await renderFocusedOnHouse();
+    await renderFocusedOnHouse();
     expect(screen.queryByRole("status")).toBeNull();
 
     // No candidate spent between $5,100 and $5,900.
     commitInput(minInput(), "$5,100");
     commitInput(maxInput(), "$5,900");
-    await waitFor(() => expect(visibleCandidateCount(view.container)).toBe(0));
+    await waitFor(() => expect(visibleCandidateCount()).toBe(0));
 
     const status = await screen.findByRole("status");
     expect(status.textContent).toContain(
@@ -216,10 +218,108 @@ describe("SpendingPackChart with an empty range", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Reset range" }));
 
-    await waitFor(() => expect(visibleCandidateCount(view.container)).toBe(10));
+    await waitFor(() => expect(visibleCandidateCount()).toBe(10));
     expect(screen.queryByRole("status")).toBeNull();
     expect(minInput().value).toBe("$1,000");
     expect(maxInput().value).toBe("$10,000");
     expect(screen.getByText("Candidates in range: 10")).toBeTruthy();
+  });
+});
+
+/** The slot layer a user can currently see and reach. */
+function activeSlotLayer() {
+  const active = [
+    ...document.querySelectorAll<HTMLElement>("[data-slot-layer]"),
+  ].filter((layer) => !layer.hasAttribute("inert"));
+  expect(active).toHaveLength(1);
+  return active[0];
+}
+
+function navigateTo(crumb: string) {
+  fireEvent.click(
+    within(screen.getByRole("navigation")).getByRole("button", {
+      name: crumb,
+    }),
+  );
+}
+
+const HINT = "Tap or click a circle to explore";
+
+describe("SpendingPackChart slot under the chart", () => {
+  it("shows a hint at the root, in a polite live region", async () => {
+    render(<SpendingPackChart cycle={CYCLE_A} data={DATA_A} />);
+    await findChartCircle("fill-office-house");
+
+    const layer = activeSlotLayer();
+    expect(layer.dataset.slotLayer).toBe("hint");
+    expect(layer.textContent).toBe(HINT);
+    expect(layer.parentElement?.getAttribute("aria-live")).toBe("polite");
+    expect(screen.queryByRole("slider")).toBeNull();
+  });
+
+  it("shows the range slider inside an office", async () => {
+    await renderFocusedOnHouse();
+
+    const layer = activeSlotLayer();
+    expect(layer.dataset.slotLayer).toBe("range");
+    expect(
+      within(layer).getByRole("slider", { name: "Minimum total spending" }),
+    ).toBeTruthy();
+    expect(within(layer).getByText("Candidates in range: 10")).toBeTruthy();
+  });
+
+  it("shows a key matching the candidate's circles inside a candidate", async () => {
+    await renderFocusedOnHouse();
+    fireEvent.click(await findChartCircle('fill-party-rep[opacity="0.7"]'));
+
+    await waitFor(() =>
+      expect(activeSlotLayer().dataset.slotLayer).toBe("key"),
+    );
+    expect(screen.queryByRole("slider")).toBeNull();
+
+    const key = within(activeSlotLayer()).getByRole("list", {
+      name: "Spending key",
+    });
+    const entries = within(key).getAllByRole("listitem");
+    expect(
+      entries.map((entry) => entry.querySelector("strong")?.textContent),
+    ).toEqual([
+      "Independent Support",
+      "Independent Opposition",
+      "Direct Campaign Spending",
+    ]);
+
+    // Each swatch is drawn exactly like one of the chart's spending circles.
+    const leafLooks = new Set(
+      [...chartSvg().querySelectorAll('circle[opacity="0.7"]')].map(
+        (c) => `${c.getAttribute("class")} ${c.getAttribute("opacity")}`,
+      ),
+    );
+    const swatchLooks = entries.map((entry) => {
+      const swatch = entry.querySelector("circle");
+      return `${swatch?.getAttribute("class")} ${swatch?.getAttribute("opacity")}`;
+    });
+    expect(new Set(swatchLooks)).toEqual(leafLooks);
+    expect(swatchLooks).toHaveLength(3);
+  });
+
+  it("brings the hint back when the user goes back up to all races", async () => {
+    await renderFocusedOnHouse();
+    fireEvent.click(await findChartCircle('fill-party-rep[opacity="0.7"]'));
+    await waitFor(() =>
+      expect(activeSlotLayer().dataset.slotLayer).toBe("key"),
+    );
+
+    navigateTo("House");
+    await waitFor(() =>
+      expect(activeSlotLayer().dataset.slotLayer).toBe("range"),
+    );
+    expect(screen.getByText("Candidates in range: 10")).toBeTruthy();
+
+    navigateTo("All Races");
+    await waitFor(() =>
+      expect(activeSlotLayer().dataset.slotLayer).toBe("hint"),
+    );
+    expect(activeSlotLayer().textContent).toBe(HINT);
   });
 });

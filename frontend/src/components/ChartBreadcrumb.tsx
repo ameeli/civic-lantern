@@ -18,7 +18,7 @@ export default function ChartBreadcrumb({
 
         if (isLast) {
           return (
-            <span key={i} className={base}>
+            <span key={i} className={`${base} min-w-0`}>
               <span className="block max-w-[min(45vw,220px)] truncate">
                 {segment}
               </span>
@@ -30,7 +30,7 @@ export default function ChartBreadcrumb({
           <button
             key={i}
             onClick={() => onNavigate(i)}
-            className={`${base} cursor-pointer hover:bg-(--color-ink)/40`}
+            className={`${base} shrink-0 cursor-pointer hover:bg-(--color-ink)/40`}
           >
             <span className="block max-w-[min(45vw,220px)] truncate">
               {segment}
