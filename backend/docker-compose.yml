@@ -14,7 +14,8 @@ services:
     volumes:
       - postgres_data_pg17:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U civic_lantern_user -d civic_lantern_dev"]
+      test:
+        ["CMD-SHELL", "pg_isready -U civic_lantern_user -d civic_lantern_dev"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -22,5 +23,5 @@ services:
 
 volumes:
   postgres_data_pg17:
-  # Implicit. Written for clarity.
+    # Implicit. Written for clarity.
     driver: local

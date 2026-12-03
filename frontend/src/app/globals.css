@@ -7,38 +7,38 @@
   --font-sans: var(--font-geist-sans);
 
   /* PRIMITIVE COLOR TOKENS */
-  --color-ink-dark:      #2c2825;
-  --color-wood-amber:    #6d4c32;
+  --color-ink-dark: #2c2825;
+  --color-wood-amber: #6d4c32;
   --color-gold-heritage: #996f1d;
-  --color-navy-library:  #1b3344;
-  --color-red-wax:       #6e1e1e;
-  --color-plum-shadow:   #4a233e;
-  --color-green-spruce:  #284234;
+  --color-navy-library: #1b3344;
+  --color-red-wax: #6e1e1e;
+  --color-plum-shadow: #4a233e;
+  --color-green-spruce: #284234;
   --color-gold-glow: #ffeba066;
-  --color-cream-glow:  #fffadcb3;
+  --color-cream-glow: #fffadcb3;
   --color-lantern-amber: #e8961e;
-  --color-cream-solid:   #fffadc;
+  --color-cream-solid: #fffadc;
 
   /* Brand & Surfaces */
-  --background:          var(--color-wood-amber);
-  --foreground:          var(--color-ink-dark);
+  --background: var(--color-wood-amber);
+  --foreground: var(--color-ink-dark);
 
-  --color-ink:           var(--color-ink-dark);
-  --color-wood-mid:      var(--color-wood-amber);
+  --color-ink: var(--color-ink-dark);
+  --color-wood-mid: var(--color-wood-amber);
   --color-breadcrumb-text: var(--color-ink-dark);
 
-  --color-background:    var(--background);
-  --color-foreground:    var(--foreground);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
 
   /* Political Parties */
-  --color-party-dem:     var(--color-navy-library);
-  --color-party-rep:     var(--color-red-wax);
+  --color-party-dem: var(--color-navy-library);
+  --color-party-rep: var(--color-red-wax);
   --color-party-neutral: var(--color-gold-heritage);
 
   /* Government Offices */
   --color-office-president: var(--color-gold-heritage);
-  --color-office-senate:    var(--color-plum-shadow);
-  --color-office-house:     var(--color-green-spruce);
+  --color-office-senate: var(--color-plum-shadow);
+  --color-office-house: var(--color-green-spruce);
 
   /* Animations */
   --animate-ink-roll: ink-roll 1.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
@@ -46,14 +46,23 @@
 
   /* A stroke 2/5 of the track wide, rolled from just off its left edge to just off its right. */
   @keyframes ink-roll {
-    from { transform: translateX(-100%); }
-    to   { transform: translateX(250%); }
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
   }
 
   /* Reduced-motion stand-in for ink-roll: the full stroke breathes in place. */
   @keyframes ink-fade {
-    0%, 100% { opacity: 0.35; }
-    50%      { opacity: 0.85; }
+    0%,
+    100% {
+      opacity: 0.35;
+    }
+    50% {
+      opacity: 0.85;
+    }
   }
 }
 
@@ -70,25 +79,43 @@
 @utility bg-dark-wood {
   background-color: var(--color-wood-mid);
   background-image:
-    radial-gradient(circle at 50% 0%, var(--color-cream-glow) 0%, transparent 30%),
-    radial-gradient(circle at 50% 0%, var(--color-gold-glow) 0%, transparent 90%),
-    radial-gradient(ellipse at 50% 0%, transparent 40%, rgba(0, 0, 0, 0.4) 110%),
-    url('/wood-texture.webp');
+    radial-gradient(
+      circle at 50% 0%,
+      var(--color-cream-glow) 0%,
+      transparent 30%
+    ),
+    radial-gradient(
+      circle at 50% 0%,
+      var(--color-gold-glow) 0%,
+      transparent 90%
+    ),
+    radial-gradient(
+      ellipse at 50% 0%,
+      transparent 40%,
+      rgba(0, 0, 0, 0.4) 110%
+    ),
+    url("/wood-texture.webp");
   background-repeat: no-repeat, no-repeat, no-repeat, repeat;
-  background-position: 50% 0%, 50% 0%, center, top left;
-  background-size: 100% 100%, 100% 100%, 100% 100%, 500px 500px;
+  background-position:
+    50% 0%,
+    50% 0%,
+    center,
+    top left;
+  background-size:
+    100% 100%,
+    100% 100%,
+    100% 100%,
+    500px 500px;
 }
 
 @utility ink-press {
   color: var(--color-ink);
   opacity: 0.85;
-  filter:
-    blur(0.5px)
-    contrast(120%)
-    drop-shadow(0.8px 0.8px 0px rgba(44, 40, 37, 0.8))  /* bleed */
-    drop-shadow(0px 0px 3px rgba(44, 40, 37, 0.5))       /* halo */
-    drop-shadow(0px 3px 6px rgba(44, 40, 37, 0.2))       /* depth */
-    drop-shadow(0px 2px 2px rgba(255, 255, 255, 0.2));   /* lift */
+  filter: blur(0.5px) contrast(120%)
+    drop-shadow(0.8px 0.8px 0px rgba(44, 40, 37, 0.8)) /* bleed */
+    drop-shadow(0px 0px 3px rgba(44, 40, 37, 0.5)) /* halo */
+    drop-shadow(0px 3px 6px rgba(44, 40, 37, 0.2)) /* depth */
+    drop-shadow(0px 2px 2px rgba(255, 255, 255, 0.2)); /* lift */
 }
 
 @utility text-masthead {
@@ -101,10 +128,10 @@
   opacity: 0.85;
   filter: blur(0.3px) contrast(120%);
   text-shadow:
-    0.8px 0.8px 0px rgba(44, 40, 37, 0.8),  /* bleed */
-    0px 0px 3px rgba(44, 40, 37, 0.5),       /* halo */
-    0px 3px 6px rgba(44, 40, 37, 0.2),       /* depth */
-    0px 2px 2px rgba(255, 255, 255, 0.2);    /* lift */
+    0.8px 0.8px 0px rgba(44, 40, 37, 0.8),
+    /* bleed */ 0px 0px 3px rgba(44, 40, 37, 0.5),
+    /* halo */ 0px 3px 6px rgba(44, 40, 37, 0.2),
+    /* depth */ 0px 2px 2px rgba(255, 255, 255, 0.2); /* lift */
 }
 
 @utility text-body-justify {
