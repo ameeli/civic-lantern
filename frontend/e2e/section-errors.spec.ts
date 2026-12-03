@@ -51,7 +51,10 @@ async function expectPageIntact(page: Page, cycle: number) {
   ).toBeVisible();
   await expect(cycleSelect(page)).toHaveValue(String(cycle));
   await expect(
-    page.getByRole("heading", { name: /Who Controls the Election Narrative/ }),
+    page.getByRole("heading", {
+      name: "Grassroots Fundraising vs. Megadonor Spending: Which One Funds Your Candidate?",
+      exact: true,
+    }),
   ).toBeVisible();
   await expect(
     page.getByText("Something went wrong loading election data."),

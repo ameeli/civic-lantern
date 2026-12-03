@@ -7,7 +7,7 @@ import { instant } from "@next/playwright";
 // the switch at what the user sees while a slow (cold) cycle loads.
 
 const headline = (page: Page) =>
-  page.getByRole("heading", { name: /Super PAC Cash/ });
+  page.getByRole("heading", { name: /Which One Funds Your Candidate\?/ });
 const cycleSelect = (page: Page) =>
   page.getByRole("combobox", { name: "Election Cycle" });
 const loadingBar = (page: Page) =>
@@ -27,7 +27,7 @@ async function watchForBlankFrames(page: Page) {
     const tick = () => {
       const shown = [...document.querySelectorAll("h1")].some(
         (h) =>
-          h.textContent?.includes("Super PAC Cash") &&
+          h.textContent?.includes("Which One Funds Your Candidate?") &&
           h.getClientRects().length > 0,
       );
       if (!shown) w.__blankFrames! += 1;
