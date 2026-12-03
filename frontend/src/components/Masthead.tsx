@@ -5,7 +5,12 @@ import MastheadRule from "@/components/MastheadRule";
 import MastheadTitle from "@/components/MastheadTitle";
 import { formatMastheadDate } from "@/utils/formatMastheadDate";
 
-export default async function Masthead() {
+export default async function Masthead({
+  cycleSelector,
+}: {
+  /** Sits right of the title on large screens, under the date on smaller ones. */
+  cycleSelector?: React.ReactNode;
+}) {
   // Vercel sets this from the reader's IP, so the date is theirs, not the server's UTC.
   const timeZone = (await headers()).get("x-vercel-ip-timezone");
   // Today's date is per request, never prerendered (headers() alone still
@@ -19,9 +24,15 @@ export default async function Masthead() {
           <span>{dateLine}</span>
         </div>
         <MastheadTitle />
+        {cycleSelector && (
+          <div className="hidden lg:flex absolute right-0 bottom-0">
+            {cycleSelector}
+          </div>
+        )}
       </div>
       <div className="flex lg:hidden flex-col items-center text-md font-medium leading-tight">
         <span className="text-center text-balance">{dateLine}</span>
+        {cycleSelector}
       </div>
       <MastheadRule>
         <Gavel width={40} height={40} />
