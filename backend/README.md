@@ -115,6 +115,11 @@ tables, and `ViewBase` for materialized views — kept separate so Alembic
 autogenerate and test `create_all()/drop_all()` never try to manage the views
 as ordinary tables.
 
+To roll back the entire migration chain, run `poetry run alembic downgrade
+base` from `backend/`. This removes migration-managed tables and their data,
+triggers, functions, and enum types. Run `poetry run alembic upgrade head` to
+rebuild the schema; it does not restore the deleted data.
+
 ### Tables
 
 - **`candidates`** (PK `candidate_id`) — one row per FEC candidate: name, office/party/state/district, status, filing dates, and the `cycles`/`election_years` they've run in.
@@ -265,7 +270,11 @@ poetry run pytest --cov=civic_lantern                           # With coverage
   touch a real database.
 - **Integration tests** use a real Postgres database at
   `TEST_DATABASE_URL_ASYNC`, creating/dropping tables via SQLAlchemy metadata
-  per session. The ingestion CLI end-to-end tests (`test_ingestion_e2e.py`)
+  per test with the `async_db` fixture. The migration regression test
+  (`test_migrations.py`) requires that database to have no tables, migrates
+  it to head, rolls back to base, and checks that reapplying the chain
+  reproduces the schema. It rolls back and removes `alembic_version` during
+  cleanup. The ingestion CLI end-to-end tests (`test_ingestion_e2e.py`)
   instead create a scratch database migrated with `alembic upgrade head` and
   drop it afterward; they're skipped unless that URL's host is `localhost` or
   `127.0.0.1`.
