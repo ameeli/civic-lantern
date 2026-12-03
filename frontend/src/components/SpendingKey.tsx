@@ -34,7 +34,7 @@ export default function SpendingKey() {
           <svg
             aria-hidden="true"
             viewBox="0 0 12 12"
-            className="mt-1 size-3 shrink-0"
+            className="mt-0.5 size-3 shrink-0"
           >
             <circle
               cx={6}
@@ -46,9 +46,7 @@ export default function SpendingKey() {
             />
           </svg>
           <p>
-            <strong className="block font-headline text-sm font-semibold">
-              {spendingLabel(name)}
-            </strong>
+            <strong className="block font-bold">{spendingLabel(name)}</strong>
             {definition}
           </p>
         </li>
