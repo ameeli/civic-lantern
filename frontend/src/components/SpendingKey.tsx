@@ -18,7 +18,7 @@ const ENTRIES = [
   {
     name: "Inside",
     definition:
-      "Money given directly to the candidate’s campaign, which controls how it’s spent.",
+      "Money spent by the candidate’s own campaign, which controls how it’s spent.",
   },
 ] as const;
 
