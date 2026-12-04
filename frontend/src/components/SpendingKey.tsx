@@ -6,19 +6,16 @@ import {
 
 const ENTRIES = [
   {
+    name: "Inside",
+    definition: "Money spent by the candidate’s own campaign.",
+  },
+  {
     name: "Outside Support",
-    definition:
-      "Promotes the candidate’s record or platform to build voter approval.",
+    definition: "Independent expenditures that support a candidate.",
   },
   {
     name: "Outside Oppose",
-    definition:
-      "Attacks the candidate’s character or positions to discourage support.",
-  },
-  {
-    name: "Inside",
-    definition:
-      "Money spent by the candidate’s own campaign, which controls how it’s spent.",
+    definition: "Independent expenditures that oppose a candidate.",
   },
 ] as const;
 
@@ -47,9 +44,7 @@ export default function SpendingKey() {
           </svg>
           <p>
             <strong className="block font-bold">{spendingLabel(name)}</strong>
-            {/* Tighter than the title's line; mt-0.5 offsets the half-leading
-                the first line loses, so the title-to-text gap stays the same. */}
-            <span className="mt-0.5 block leading-[1.1]">{definition}</span>
+            <span className="mt-0.5 block leading-none">{definition}</span>
           </p>
         </li>
       ))}
