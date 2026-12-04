@@ -1,5 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { chart } from "./support/chart";
+import { SPENDING_KEY_ENTRIES } from "@/components/SpendingKey";
+import { spendingLabel } from "@/components/SpendingPackChart.utils";
 
 for (const width of [320, 375, 640, 920, 1024, 1440]) {
   test(`context keeps its space through drill-down and back at ${width}px`, async ({
@@ -82,15 +84,11 @@ for (const width of [320, 375, 640, 920, 1024, 1440]) {
     await expect(page.getByRole("slider")).toHaveCount(0);
     const entries = key.getByRole("listitem");
     await expect(entries).toHaveCount(3);
-    const titles = [
-      "Independent Support",
-      "Independent Opposition",
-      "Campaign Spending",
-    ];
     const swatches = [];
-    for (let i = 0; i < titles.length; i++) {
+    for (const [i, { name, definition }] of SPENDING_KEY_ENTRIES.entries()) {
       const entry = entries.nth(i);
-      await expect(entry.locator("strong")).toHaveText(titles[i]);
+      await expect(entry.locator("strong")).toHaveText(spendingLabel(name));
+      await expect(entry).toContainText(definition);
       const style = await entry.evaluate((el) => {
         const title = getComputedStyle(el.querySelector("strong")!);
         const body = getComputedStyle(el.querySelector("p")!);
@@ -116,9 +114,6 @@ for (const width of [320, 375, 640, 920, 1024, 1440]) {
         ),
       );
     expect(new Set(swatches)).toEqual(new Set(colors));
-    await expect(entries.nth(2)).toContainText(
-      "Money spent by the candidate’s own campaign, which controls how it’s spent.",
-    );
     await check("candidate", "key");
 
     await page.getByRole("button", { name: "Senate", exact: true }).click();

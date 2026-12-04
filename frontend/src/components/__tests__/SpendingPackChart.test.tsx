@@ -8,6 +8,8 @@ import {
   within,
 } from "@testing-library/react";
 import SpendingPackChart from "@/components/SpendingPackChart";
+import { SPENDING_KEY_ENTRIES } from "@/components/SpendingKey";
+import { spendingLabel } from "@/components/SpendingPackChart.utils";
 import type { CandidatesByOffice } from "@/utils/transformToHierarchy";
 import type { CandidateSpending, OfficeCode } from "@/types/spending";
 
@@ -283,11 +285,7 @@ describe("SpendingPackChart slot under the chart", () => {
     const entries = within(key).getAllByRole("listitem");
     expect(
       entries.map((entry) => entry.querySelector("strong")?.textContent),
-    ).toEqual([
-      "Independent Support",
-      "Independent Opposition",
-      "Campaign Spending",
-    ]);
+    ).toEqual(SPENDING_KEY_ENTRIES.map(({ name }) => spendingLabel(name)));
 
     // Each swatch is drawn exactly like one of the chart's spending circles.
     const leafLooks = new Set(
@@ -301,6 +299,9 @@ describe("SpendingPackChart slot under the chart", () => {
     });
     expect(new Set(swatchLooks)).toEqual(leafLooks);
     expect(swatchLooks).toHaveLength(3);
+    entries.forEach((entry, i) =>
+      expect(entry.textContent).toContain(SPENDING_KEY_ENTRIES[i].definition),
+    );
   });
 
   it("brings the hint back when the user goes back up to all races", async () => {

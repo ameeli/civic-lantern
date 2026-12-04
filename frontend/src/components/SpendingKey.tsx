@@ -4,7 +4,8 @@ import {
   spendingLabel,
 } from "./SpendingPackChart.utils";
 
-const ENTRIES = [
+/** The key's entries, in display order. */
+export const SPENDING_KEY_ENTRIES = [
   {
     name: "Inside",
     definition: "Money spent by the candidate’s own campaign.",
@@ -26,7 +27,7 @@ export default function SpendingKey() {
       aria-label="Spending key"
       className="grid w-full gap-x-4 gap-y-2 sm:grid-cols-3"
     >
-      {ENTRIES.map(({ name, definition }) => (
+      {SPENDING_KEY_ENTRIES.map(({ name, definition }) => (
         <li key={name} className="flex gap-2 text-xs leading-snug">
           <svg
             aria-hidden="true"
