@@ -3,14 +3,20 @@ import { chart } from "./support/chart";
 
 const note = (page: Page) =>
   page.getByText(/^Source: Federal Election Commission/);
+const disclaimer = (page: Page) =>
+  page.getByText(/^For informational purposes only/);
 
-test("the source note credits the FEC with the data's refresh date", async ({
+test("the source note credits the FEC with the data's refresh date and disclaims advice", async ({
   page,
 }) => {
   await page.goto("/?cycle=2024");
 
   await expect(note(page)).toHaveText(
     /^Source: Federal Election Commission, via OpenFEC\. Data as of [A-Z][a-z]+ \d{1,2}, \d{4}\. Filings can be amended or reported late\.$/,
+  );
+  await expect(disclaimer(page)).toHaveText(
+    "For informational purposes only; not legal, financial or voting advice. " +
+      "Civic Lantern does not support or oppose any candidate.",
   );
   await expect(
     page.getByRole("link", { name: "Federal Election Commission" }),
@@ -21,7 +27,7 @@ test("the source note credits the FEC with the data's refresh date", async ({
   );
 });
 
-for (const width of [1024, 1440]) {
+for (const width of [1024, 1060, 1280, 1440]) {
   test(`the source note lines up with the chart's bottom at ${width}px`, async ({
     page,
   }) => {
@@ -31,9 +37,12 @@ for (const width of [1024, 1440]) {
     await page.evaluate(() => document.fonts.ready);
 
     const bottom = (el: Element) => el.getBoundingClientRect().bottom;
-    const noteBottom = await note(page).evaluate(bottom);
+    // The disclaimer is the pinned block's last line.
+    const noteBottom = await disclaimer(page).evaluate(bottom);
     const chartBottom = await chart(page).evaluate(
-      (svg) => svg.closest(".col-span-12")!.getBoundingClientRect().bottom,
+      // The chart's bordered box, not its grid column, which stretches to
+      // whichever column is taller.
+      (svg) => svg.closest(".border-ink-thin")!.getBoundingClientRect().bottom,
     );
     expect(Math.abs(noteBottom - chartBottom)).toBeLessThanOrEqual(1);
   });
@@ -54,6 +63,9 @@ for (const width of [375, 768]) {
       .evaluate((el) => el.getBoundingClientRect().bottom);
     const chartTop = await chart(page).evaluate(top);
     expect(noteTop).toBeGreaterThan(textBottom);
-    expect(noteTop).toBeLessThan(chartTop);
+    const blockBottom = await disclaimer(page).evaluate(
+      (el) => el.getBoundingClientRect().bottom,
+    );
+    expect(blockBottom).toBeLessThan(chartTop);
   });
 }
