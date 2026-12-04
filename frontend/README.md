@@ -173,8 +173,8 @@ is missing or stale:
   `Outside Support` / `Outside Oppose` leaves for the D3 pack layout.
 - The chart reserves one slot below its circles for context. At All Races,
   it says "Tap or click a circle to explore"; inside an office it shows the
-  range slider; inside a candidate it shows a color key for Independent
-  Support, Independent Opposition, and Campaign Spending. The key's
+  range slider; inside a candidate it shows a color key for Campaign
+  Spending, Independent Support, and Independent Opposition. The key's
   swatches match the spending circles' colors and opacity. The expenditure
   type explanations appear here instead of in the Election Spending section.
   The slot sizes to its tallest layer at the current width, with an invisible

@@ -10,7 +10,7 @@ export interface ElectionSpending {
 
 export interface DataFreshness {
   cycle: number;
-  /** ISO datetime of the cycle's last complete refresh, or null before one. */
+  /** See backend/README.md#api for the freshness timestamp contract. */
   data_as_of: string | null;
 }
 
