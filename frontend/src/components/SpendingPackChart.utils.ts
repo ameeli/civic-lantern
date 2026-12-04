@@ -2,6 +2,9 @@ import * as d3 from "d3";
 import { formatDollars } from "@/utils/formatDollars";
 import type { PackNode, SpendingNode } from "./SpendingPackChart.types";
 
+/** Opacity of every circle in the chart's visible layer; keys reuse it to match. */
+export const LEAF_OPACITY = 0.7;
+
 export function partyClass(party: string | null): string {
   if (party === "DEM" || party === "DFL") return "fill-party-dem";
   if (party === "REP") return "fill-party-rep";
@@ -23,7 +26,7 @@ export function spendingClass(name: string): string {
 }
 
 export function spendingLabel(name: string): string {
-  if (name === "Inside") return "Direct Campaign Spending";
+  if (name === "Inside") return "Campaign Spending";
   if (name === "Outside Support") return "Independent Support";
   if (name === "Outside Oppose") return "Independent Opposition";
   return name;

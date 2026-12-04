@@ -35,25 +35,6 @@ async function OutsideTotal({ cycle }: { cycle: number }) {
   );
 }
 
-function IndependentExpenditureTypes() {
-  return (
-    <section className="space-y-2">
-      <h3 className="font-headline text-sm font-semibold">
-        The Two Types of Independent Expenditures
-      </h3>
-      <p className="text-body-justify">
-        <strong className="font-bold">Independent Support: </strong>
-        Promotes the candidate&apos;s record or platform to build voter
-        approval.
-        <br />
-        <strong className="font-bold">Independent Opposition: </strong>
-        Attacks the candidate&apos;s character or positions to discourage
-        support.
-      </p>
-    </section>
-  );
-}
-
 function SpendingCategory({
   total,
   heading,
@@ -84,7 +65,7 @@ export default function ElectionSpendingSection({ cycle }: { cycle: number }) {
       <div className="space-y-7">
         <SpendingCategory
           total={<InsideDisbursements cycle={cycle} />}
-          heading="Direct Campaign Spending"
+          heading="Campaign Spending"
         >
           AKA: Grassroots Fundraising. This is money given directly to a
           candidate&apos;s official campaign. There are strict limits on how
@@ -114,7 +95,6 @@ export default function ElectionSpendingSection({ cycle }: { cycle: number }) {
           and digital ad buys. This allows unregulated wealth to shape elections
           on a massive scale.
         </SpendingCategory>
-        <IndependentExpenditureTypes />
       </div>
     </div>
   );

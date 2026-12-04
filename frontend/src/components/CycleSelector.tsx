@@ -36,6 +36,8 @@ export default function CycleSelector({
         <span className="relative inline-flex">
           {/* Disabled while loading so a second pick can't race the first. */}
           <select
+            id="election-cycle"
+            name="cycle"
             aria-label="Election Cycle"
             value={shownCycle}
             onChange={handleChange}
