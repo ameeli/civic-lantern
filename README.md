@@ -93,14 +93,15 @@ Base path: `/api/v1`. All endpoints are read-only (`GET`) and private: they
 require `Authorization: Bearer <key>`, which only the dashboard's Next.js
 server holds (see [`backend/README.md`](backend/README.md#api-authentication)).
 
-| Method | Endpoint                              | Description                                                                           |
-| ------ | ------------------------------------- | ------------------------------------------------------------------------------------- |
-| `GET`  | `/candidates`                         | List candidates — filterable by state, office, election cycle; sortable and paginated |
-| `GET`  | `/candidates/{candidate_id}`          | Full detail for a single candidate                                                    |
-| `GET`  | `/candidates/{candidate_id}/spending` | Spending history across cycles for one candidate                                      |
-| `GET`  | `/candidate-spending`                 | All candidate spending totals for a cycle, sortable and paginated                     |
-| `GET`  | `/election-spending`                  | All election-level spending summaries                                                 |
-| `GET`  | `/election-spending/{cycle}`          | Spending summary for a specific (even-year) election cycle                            |
+| Method | Endpoint                               | Description                                                                           |
+| ------ | -------------------------------------- | ------------------------------------------------------------------------------------- |
+| `GET`  | `/candidates`                          | List candidates — filterable by state, office, election cycle; sortable and paginated |
+| `GET`  | `/candidates/{candidate_id}`           | Full detail for a single candidate                                                    |
+| `GET`  | `/candidates/{candidate_id}/spending`  | Spending history across cycles for one candidate                                      |
+| `GET`  | `/candidate-spending`                  | All candidate spending totals for a cycle, sortable and paginated                     |
+| `GET`  | `/election-spending`                   | All election-level spending summaries                                                 |
+| `GET`  | `/election-spending/{cycle}`           | Spending summary for a specific (even-year) election cycle                            |
+| `GET`  | `/election-spending/{cycle}/freshness` | When a cycle's spending data was last refreshed from the FEC                          |
 
 Interactive docs (`/docs`, Swagger UI) are off by default and available locally only with `EXPOSE_DOCS=true` (see [API authentication](backend/README.md#api-authentication)). Full request/response details are in [`backend/README.md`](backend/README.md#api).
 
