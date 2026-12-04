@@ -140,7 +140,9 @@ is missing or stale:
 - `ElectionSpendingSection` pins `FecSourceNote` to the bottom of its column,
   level with the chart on large screens. Its "Data as of" date comes from
   `getElectionSpendingFreshness(cycle)` (`/election-spending/{cycle}/freshness`);
-  a failed call or a null date leaves the date clause out.
+  see the [backend API contract](../backend/README.md#api)
+  for its meaning. The note links to FEC data and OpenFEC and formats the date
+  in `America/New_York`; a failed call or a null date leaves the date clause out.
 - `ElectionSpendingSection` and `SpendingPackChartSection` wrap async Server
   Components in `<Suspense>` boundaries for each total and the chart. The
   page first checks the summary to choose the displayed cycle; after that,
