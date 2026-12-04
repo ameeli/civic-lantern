@@ -2,6 +2,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import FecSourceNote from "@/components/FecSourceNote";
 
+const DISCLAIMER =
+  "For informational purposes only; not legal, financial or voting advice. " +
+  "Civic Lantern does not support or oppose any candidate.";
+
+const sourceLine = () => screen.getByText(/^Source:/);
+
 describe("FecSourceNote", () => {
   afterEach(cleanup);
 
@@ -18,11 +24,9 @@ describe("FecSourceNote", () => {
   });
 
   it("shows the date the data was last refreshed", () => {
-    const { container } = render(
-      <FecSourceNote dataAsOf="2026-12-01T11:00:00Z" />,
-    );
+    render(<FecSourceNote dataAsOf="2026-12-01T11:00:00Z" />);
 
-    expect(container.textContent).toBe(
+    expect(sourceLine().textContent).toBe(
       "Source: Federal Election Commission, via OpenFEC. " +
         "Data as of December 1, 2026. Filings can be amended or reported late.",
     );
@@ -31,12 +35,24 @@ describe("FecSourceNote", () => {
   it.each([null, "not a date"])(
     "omits the date clause when the refresh date is %s",
     (dataAsOf) => {
-      const { container } = render(<FecSourceNote dataAsOf={dataAsOf} />);
+      render(<FecSourceNote dataAsOf={dataAsOf} />);
 
-      expect(container.textContent).toBe(
+      expect(sourceLine().textContent).toBe(
         "Source: Federal Election Commission, via OpenFEC. " +
           "Filings can be amended or reported late.",
       );
+    },
+  );
+
+  it.each(["2026-12-01T11:00:00Z", null])(
+    "follows the source line with the disclaimer (refresh date %s)",
+    (dataAsOf) => {
+      const { container } = render(<FecSourceNote dataAsOf={dataAsOf} />);
+
+      const paragraphs = [...container.querySelectorAll("p")];
+      expect(paragraphs).toHaveLength(2);
+      expect(paragraphs[0]).toBe(sourceLine());
+      expect(paragraphs[1].textContent).toBe(DISCLAIMER);
     },
   );
 });
