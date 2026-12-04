@@ -1,3 +1,6 @@
+from datetime import datetime, timezone
+from unittest.mock import MagicMock
+
 import pytest
 
 from civic_lantern.core.cycles import current_cycle_ceiling
@@ -13,6 +16,17 @@ READY_CYCLES_URL = str(app.url_path_for("get_ready_election_cycles"))
 
 def election_spending_by_cycle_url(cycle: int) -> str:
     return str(app.url_path_for("get_election_spending_by_cycle", cycle=cycle))
+
+
+def election_spending_freshness_url(cycle: int) -> str:
+    return str(app.url_path_for("get_election_spending_freshness", cycle=cycle))
+
+
+def one_result(row):
+    """Mock a DB result where .one() → row."""
+    m = MagicMock()
+    m.one.return_value = row
+    return m
 
 
 @pytest.fixture
@@ -117,3 +131,35 @@ class TestGetElectionSpendingByCycle:
         response = await api_client.get(election_spending_by_cycle_url(2028))
 
         assert response.status_code == 200
+
+
+@pytest.mark.unit
+@pytest.mark.asyncio
+class TestGetElectionSpendingFreshness:
+    async def test_returns_oldest_completion_when_all_ingestions_succeeded(
+        self, api_client, mock_session
+    ):
+        oldest = datetime(2026, 11, 30, 6, 15, tzinfo=timezone.utc)
+        mock_session.execute.return_value = one_result((2, oldest))
+
+        response = await api_client.get(election_spending_freshness_url(2024))
+
+        assert response.status_code == 200
+        body = response.json()
+        assert body["cycle"] == 2024
+        assert datetime.fromisoformat(body["data_as_of"]) == oldest
+
+    async def test_null_when_not_every_ingestion_has_succeeded(
+        self, api_client, mock_session
+    ):
+        oldest = datetime(2026, 11, 30, tzinfo=timezone.utc)
+        mock_session.execute.return_value = one_result((1, oldest))
+
+        response = await api_client.get(election_spending_freshness_url(2024))
+
+        assert response.status_code == 200
+        assert response.json() == {"cycle": 2024, "data_as_of": None}
+
+    async def test_odd_cycle_returns_422(self, api_client, mock_session):
+        response = await api_client.get(election_spending_freshness_url(2023))
+        assert response.status_code == 422

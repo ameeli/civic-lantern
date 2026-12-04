@@ -18,6 +18,7 @@ const VIRTUAL_CYCLE = [
   { match: "(/election-spending/|[?&]cycle=)2022", rewrite: ["2022", "2024"] },
 ];
 const SUMMARY_2022 = "/election-spending/2022$";
+const FRESHNESS_2022 = "/election-spending/2022/freshness$";
 const CYCLES = "/election-spending/cycles$";
 const SENATE_2022 = "office=S.*cycle=2022|cycle=2022.*office=S";
 
@@ -161,6 +162,24 @@ test.describe("A failed backend call stays inside its section", () => {
     await expect(sectionErrors(page)).toHaveCount(0);
     expect(await backendCalls(request, SUMMARY_2022)).toBe(2);
     expect(await backendCalls(request, SENATE_2022)).toBe(2);
+  });
+
+  test("a failing freshness call drops only the source note's date", async ({
+    page,
+    request,
+  }) => {
+    await setFaults(request, [{ match: FRESHNESS_2022, status: 500 }]);
+    await page.goto("/?cycle=2022");
+
+    await expectPageIntact(page, 2022);
+    await expect(totals(page)).toHaveCount(2);
+    await expect(senateBubble(page)).toBeVisible();
+    await expect(page.getByText(/^Source: Federal Election/)).toHaveText(
+      "Source: Federal Election Commission, via OpenFEC. " +
+        "Filings can be amended or reported late.",
+    );
+    await expect(sectionErrors(page)).toHaveCount(0);
+    expect(await backendCalls(request, FRESHNESS_2022)).toBe(2);
   });
 
   test("failing totals show an inline retry and leave the rest of the page", async ({
