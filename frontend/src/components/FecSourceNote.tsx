@@ -1,3 +1,4 @@
+import { SITE_NAME } from "@/app/siteName";
 import { formatDataAsOf } from "@/utils/formatDataAsOf";
 
 const linkClass = "underline underline-offset-2 hover:text-ink";
@@ -28,8 +29,8 @@ export default function FecSourceNote({
         reported late.
       </p>
       <p>
-        For informational purposes only; not legal, financial or voting advice.
-        Civic Lantern does not support or oppose any candidate.
+        For informational purposes only; not legal, financial or voting advice.{" "}
+        {SITE_NAME} does not support or oppose any candidate.
       </p>
     </div>
   );
