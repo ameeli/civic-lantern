@@ -16,7 +16,7 @@ test("the source note credits the FEC with the data's refresh date and disclaims
   );
   await expect(disclaimer(page)).toHaveText(
     "For informational purposes only; not legal, financial or voting advice. " +
-      "Civic Lantern does not support or oppose any candidate.",
+      "The Civic Lantern does not support or oppose any candidate.",
   );
   await expect(
     page.getByRole("link", { name: "Federal Election Commission" }),
