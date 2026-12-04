@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { chart } from "./support/chart";
 
-for (const width of [320, 375, 640, 1024, 1440]) {
+for (const width of [320, 375, 640, 920, 1024, 1440]) {
   test(`context keeps its space through drill-down and back at ${width}px`, async ({
     page,
   }, testInfo) => {
@@ -39,8 +39,8 @@ for (const width of [320, 375, 640, 1024, 1440]) {
       await page.waitForTimeout(800);
       const current = await measure();
       metrics.push({ level, ...current });
-      expect(current.top).toBeCloseTo(initial.top, 0);
-      expect(current.height).toBeCloseTo(initial.height, 0);
+      expect(current.top).toBe(initial.top);
+      expect(current.height).toBe(initial.height);
       expect(current.pageHeight).toBe(initial.pageHeight);
       expect(current.pageWidth).toBeLessThanOrEqual(width);
       await page.screenshot({

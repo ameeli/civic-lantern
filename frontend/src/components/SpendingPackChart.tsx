@@ -431,9 +431,13 @@ export default function SpendingPackChart({
               Tap or click a circle to explore
             </p>
           ),
-          range:
-            showSlider && focusedOfficeCode && officeBounds && currentRange ? (
-              <div className="w-full sm:w-[51%] sm:max-w-65">
+          range: (
+            <div
+              className={`w-full sm:w-[51%] sm:max-w-65${showSlider ? "" : " invisible"}`}
+              inert={!showSlider}
+              aria-hidden={!showSlider}
+            >
+              {showSlider && focusedOfficeCode && officeBounds && currentRange ? (
                 <CandidateRangeSlider
                   key={`${cycle}:${focusedOfficeCode}:${rangeResetCount}`}
                   bounds={officeBounds}
@@ -443,8 +447,16 @@ export default function SpendingPackChart({
                     setActiveRange({ office: focusedOfficeCode, range })
                   }
                 />
-              </div>
-            ) : null,
+              ) : (
+                <CandidateRangeSlider
+                  bounds={{ min: 0, max: 1 }}
+                  value={{ min: 0, max: 1 }}
+                  candidateSpends={[]}
+                  onCommit={() => {}}
+                />
+              )}
+            </div>
+          ),
           key: <SpendingKey />,
         }}
       />
