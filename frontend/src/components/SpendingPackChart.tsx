@@ -437,7 +437,10 @@ export default function SpendingPackChart({
               inert={!showSlider}
               aria-hidden={!showSlider}
             >
-              {showSlider && focusedOfficeCode && officeBounds && currentRange ? (
+              {showSlider &&
+              focusedOfficeCode &&
+              officeBounds &&
+              currentRange ? (
                 <CandidateRangeSlider
                   key={`${cycle}:${focusedOfficeCode}:${rangeResetCount}`}
                   bounds={officeBounds}
