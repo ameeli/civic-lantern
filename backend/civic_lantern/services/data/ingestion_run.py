@@ -151,3 +151,22 @@ class IngestionRunService(BaseService[IngestionRun]):
             ready &= set((await self.db.execute(with_rows)).scalars().all())
         # The query filters IngestionRun.cycle.isnot(None); mypy can't know that.
         return sorted((c for c in ready if c is not None), reverse=True)
+
+    async def get_data_as_of(
+        self, cycle: int, required: Sequence["Ingestion"]
+    ) -> Optional[datetime]:
+        """When `cycle`'s data was last refreshed: the OLDEST last successful
+        completion across `required`, so the date never claims fresher data
+        than the stalest input behind it. None until every one of them has
+        succeeded for the cycle at least once.
+        """
+        names = [ingestion.entity for ingestion in required]
+        stmt = select(
+            func.count(IngestionRun.last_run_completed_at),
+            func.min(IngestionRun.last_run_completed_at),
+        ).where(
+            IngestionRun.ingestor_name.in_(names),
+            IngestionRun.cycle == cycle,
+        )
+        succeeded, oldest = (await self.db.execute(stmt)).one()
+        return oldest if succeeded == len(names) else None
