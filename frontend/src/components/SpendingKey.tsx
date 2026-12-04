@@ -47,7 +47,9 @@ export default function SpendingKey() {
           </svg>
           <p>
             <strong className="block font-bold">{spendingLabel(name)}</strong>
-            {definition}
+            {/* Tighter than the title's line; mt-px offsets the half-leading
+                the first line loses, so the title-to-text gap stays the same. */}
+            <span className="mt-px block leading-tight">{definition}</span>
           </p>
         </li>
       ))}
