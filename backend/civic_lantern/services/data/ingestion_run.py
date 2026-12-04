@@ -17,9 +17,8 @@ logger = logging.getLogger(__name__)
 class IngestionRunService(BaseService[IngestionRun]):
     """Tracks per-(ingestor_name, cycle) ingestion state.
 
-    Backs three concerns: resuming date-windowed ingestors from a watermark,
-    recording which cycles have complete spending data (readiness), and
-    guarding against overlapping runs.
+    Supports resuming date-windowed ingestors from a watermark, reporting
+    cycle readiness and data freshness, and guarding against overlapping runs.
     """
 
     def __init__(self, db: AsyncSession) -> None:
