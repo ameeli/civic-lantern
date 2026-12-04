@@ -4,7 +4,7 @@ import FecSourceNote from "@/components/FecSourceNote";
 
 const DISCLAIMER =
   "For informational purposes only; not legal, financial or voting advice. " +
-  "Civic Lantern does not support or oppose any candidate.";
+  "The Civic Lantern does not support or oppose any candidate.";
 
 const sourceLine = () => screen.getByText(/^Source:/);
 
