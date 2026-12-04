@@ -96,7 +96,7 @@ Integration tests require a running PostgreSQL instance and `TEST_DATABASE_URL_A
 ### Patterns
 
 - **Unit tests:** Mock external dependencies (httpx via `respx`, database via `pytest-mock`)
-- **Integration tests:** Real test database, tables created/dropped per test session via SQLAlchemy metadata
+- **Integration tests:** See [README testing guidance](README.md#testing) for database setup and lifecycle
 - **Async tests:** Use `pytest-asyncio`
 - **External APIs:** Mock FEC API calls to avoid rate limits during testing
 - Validate idempotency of ingestion operations

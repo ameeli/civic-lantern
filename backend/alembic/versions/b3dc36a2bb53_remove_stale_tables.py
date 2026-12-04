@@ -89,6 +89,89 @@ def downgrade() -> None:
         ),
         nullable=True,
     )
+    # Create parents before the children whose foreign keys reference them.
+    # The enum types outlived upgrade()'s table drops, so reuse them.
+    op.create_table(
+        "elections",
+        sa.Column("election_id", sa.INTEGER(), autoincrement=True, nullable=False),
+        sa.Column("cycle", sa.INTEGER(), autoincrement=False, nullable=False),
+        sa.Column(
+            "office",
+            postgresql.ENUM("H", "S", "P", name="office_enum", create_type=False),
+            autoincrement=False,
+            nullable=False,
+        ),
+        sa.Column("state", sa.CHAR(length=2), autoincrement=False, nullable=True),
+        sa.Column("district", sa.CHAR(length=2), autoincrement=False, nullable=True),
+        sa.Column(
+            "created_at",
+            postgresql.TIMESTAMP(timezone=True),
+            server_default=sa.text("now()"),
+            autoincrement=False,
+            nullable=False,
+        ),
+        sa.Column(
+            "updated_at",
+            postgresql.TIMESTAMP(timezone=True),
+            server_default=sa.text("now()"),
+            autoincrement=False,
+            nullable=False,
+        ),
+        sa.PrimaryKeyConstraint("election_id", name=op.f("elections_pkey")),
+        sa.UniqueConstraint(
+            "cycle",
+            "office",
+            "state",
+            "district",
+            name=op.f("elections_cycle_office_state_district_key"),
+            postgresql_include=[],
+            postgresql_nulls_not_distinct=False,
+        ),
+    )
+    op.create_table(
+        "election_candidates",
+        sa.Column("id", sa.INTEGER(), autoincrement=True, nullable=False),
+        sa.Column("election_id", sa.INTEGER(), autoincrement=False, nullable=True),
+        sa.Column("candidate_id", sa.VARCHAR(), autoincrement=False, nullable=True),
+        sa.Column(
+            "created_at",
+            postgresql.TIMESTAMP(timezone=True),
+            server_default=sa.text("now()"),
+            autoincrement=False,
+            nullable=False,
+        ),
+        sa.Column(
+            "updated_at",
+            postgresql.TIMESTAMP(timezone=True),
+            server_default=sa.text("now()"),
+            autoincrement=False,
+            nullable=False,
+        ),
+        sa.ForeignKeyConstraint(
+            ["candidate_id"],
+            ["candidates.candidate_id"],
+            name=op.f("election_candidates_candidate_id_fkey"),
+        ),
+        sa.ForeignKeyConstraint(
+            ["election_id"],
+            ["elections.election_id"],
+            name=op.f("election_candidates_election_id_fkey"),
+        ),
+        sa.PrimaryKeyConstraint("id", name=op.f("election_candidates_pkey")),
+        sa.UniqueConstraint(
+            "election_id",
+            "candidate_id",
+            name=op.f("election_candidates_election_id_candidate_id_key"),
+            postgresql_include=[],
+            postgresql_nulls_not_distinct=False,
+        ),
+    )
+    op.create_index(
+        op.f("idx_election_candidates_candidate_id"),
+        "election_candidates",
+        ["candidate_id"],
+        unique=False,
+    )
     op.create_table(
         "totals_by_election",
         sa.Column("id", sa.INTEGER(), autoincrement=True, nullable=False),
@@ -148,7 +231,7 @@ def downgrade() -> None:
         sa.Column("cycle", sa.INTEGER(), autoincrement=False, nullable=False),
         sa.Column(
             "support_oppose_indicator",
-            postgresql.ENUM("S", "O", name="support_oppose_enum"),
+            postgresql.ENUM("S", "O", name="support_oppose_enum", create_type=False),
             autoincrement=False,
             nullable=True,
         ),
@@ -191,87 +274,6 @@ def downgrade() -> None:
         ),
     )
     op.create_table(
-        "election_candidates",
-        sa.Column("id", sa.INTEGER(), autoincrement=True, nullable=False),
-        sa.Column("election_id", sa.INTEGER(), autoincrement=False, nullable=True),
-        sa.Column("candidate_id", sa.VARCHAR(), autoincrement=False, nullable=True),
-        sa.Column(
-            "created_at",
-            postgresql.TIMESTAMP(timezone=True),
-            server_default=sa.text("now()"),
-            autoincrement=False,
-            nullable=False,
-        ),
-        sa.Column(
-            "updated_at",
-            postgresql.TIMESTAMP(timezone=True),
-            server_default=sa.text("now()"),
-            autoincrement=False,
-            nullable=False,
-        ),
-        sa.ForeignKeyConstraint(
-            ["candidate_id"],
-            ["candidates.candidate_id"],
-            name=op.f("election_candidates_candidate_id_fkey"),
-        ),
-        sa.ForeignKeyConstraint(
-            ["election_id"],
-            ["elections.election_id"],
-            name=op.f("election_candidates_election_id_fkey"),
-        ),
-        sa.PrimaryKeyConstraint("id", name=op.f("election_candidates_pkey")),
-        sa.UniqueConstraint(
-            "election_id",
-            "candidate_id",
-            name=op.f("election_candidates_election_id_candidate_id_key"),
-            postgresql_include=[],
-            postgresql_nulls_not_distinct=False,
-        ),
-    )
-    op.create_index(
-        op.f("idx_election_candidates_candidate_id"),
-        "election_candidates",
-        ["candidate_id"],
-        unique=False,
-    )
-    op.create_table(
-        "elections",
-        sa.Column("election_id", sa.INTEGER(), autoincrement=True, nullable=False),
-        sa.Column("cycle", sa.INTEGER(), autoincrement=False, nullable=False),
-        sa.Column(
-            "office",
-            postgresql.ENUM("H", "S", "P", name="office_enum"),
-            autoincrement=False,
-            nullable=False,
-        ),
-        sa.Column("state", sa.CHAR(length=2), autoincrement=False, nullable=True),
-        sa.Column("district", sa.CHAR(length=2), autoincrement=False, nullable=True),
-        sa.Column(
-            "created_at",
-            postgresql.TIMESTAMP(timezone=True),
-            server_default=sa.text("now()"),
-            autoincrement=False,
-            nullable=False,
-        ),
-        sa.Column(
-            "updated_at",
-            postgresql.TIMESTAMP(timezone=True),
-            server_default=sa.text("now()"),
-            autoincrement=False,
-            nullable=False,
-        ),
-        sa.PrimaryKeyConstraint("election_id", name=op.f("elections_pkey")),
-        sa.UniqueConstraint(
-            "cycle",
-            "office",
-            "state",
-            "district",
-            name=op.f("elections_cycle_office_state_district_key"),
-            postgresql_include=[],
-            postgresql_nulls_not_distinct=False,
-        ),
-    )
-    op.create_table(
         "schedule_e",
         sa.Column("sub_id", sa.VARCHAR(), autoincrement=False, nullable=False),
         sa.Column("link_id", sa.BIGINT(), autoincrement=False, nullable=True),
@@ -283,7 +285,7 @@ def downgrade() -> None:
         sa.Column("committee_id", sa.VARCHAR(), autoincrement=False, nullable=True),
         sa.Column(
             "support_oppose_indicator",
-            postgresql.ENUM("S", "O", name="support_oppose_enum"),
+            postgresql.ENUM("S", "O", name="support_oppose_enum", create_type=False),
             autoincrement=False,
             nullable=True,
         ),
@@ -341,3 +343,19 @@ def downgrade() -> None:
         unique=False,
     )
     # ### end Alembic commands ###
+
+    # Restore the updated_at triggers the initial schema gave these tables;
+    # dropping the tables in upgrade() dropped their triggers with them.
+    for table in (
+        "elections",
+        "election_candidates",
+        "totals_by_election",
+        "totals_by_candidate",
+        "schedule_e",
+    ):
+        op.execute(f"""
+            CREATE TRIGGER set_updated_at_{table}
+            BEFORE UPDATE ON {table}
+            FOR EACH ROW
+            EXECUTE FUNCTION set_updated_at();
+        """)
