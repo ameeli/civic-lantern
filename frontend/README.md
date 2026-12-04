@@ -137,6 +137,10 @@ is missing or stale:
 - `getElectionSpendingByCycle(cycle)` / `listCandidatesSpending(params)`
   (`src/api/spending.ts`) call the backend's `/election-spending/{cycle}` and
   `/candidate-spending` endpoints.
+- `ElectionSpendingSection` pins `FecSourceNote` to the bottom of its column,
+  level with the chart on large screens. Its "Data as of" date comes from
+  `getElectionSpendingFreshness(cycle)` (`/election-spending/{cycle}/freshness`);
+  a failed call or a null date leaves the date clause out.
 - `ElectionSpendingSection` and `SpendingPackChartSection` wrap async Server
   Components in `<Suspense>` boundaries for each total and the chart. The
   page first checks the summary to choose the displayed cycle; after that,

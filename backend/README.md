@@ -200,6 +200,7 @@ and the docs are off unless `EXPOSE_DOCS` is on.
 |---|---|---|---|
 | GET | `/` | — | All cycle-level spending summaries, newest first |
 | GET | `/{cycle}` | — | One cycle's summary (must be an even year, 1980–current; 404 if no data) |
+| GET | `/{cycle}/freshness` | — | `{cycle, data_as_of}`: the oldest last successful run across the per-cycle spending ingestions, or `null` until all have succeeded |
 
 `committees`, `inside_totals_by_candidate`, and `schedule_e_totals_by_candidate`
 have services (`services/data/`) but no HTTP routers — they're populated by
