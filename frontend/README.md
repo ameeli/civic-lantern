@@ -15,7 +15,8 @@ individually sized phrases on small layouts.
 
 ## Tech Stack
 
-- **Framework:** Next.js 16 (App Router), React 19, TypeScript 5
+- **Framework:** Next.js 16 (App Router), React 19
+- **Language:** TypeScript (version declared in [`package.json`](package.json))
 - **Styling:** Tailwind CSS 4
 - **Charting:** D3 7 (zoomable circle-pack chart)
 - **Testing:** Vitest + React Testing Library (jsdom environment); Playwright for end-to-end tests
