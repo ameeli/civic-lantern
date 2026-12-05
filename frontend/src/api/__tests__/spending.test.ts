@@ -42,14 +42,34 @@ describe("getElectionSpendingFreshness", () => {
   });
 
   it.each(["headers", "body"])(
-    "times out while waiting for %s",
+    "aborts a stall while waiting for %s without retrying",
     async (stage) => {
       vi.useFakeTimers();
-      const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(() =>
-        stage === "headers"
-          ? new Promise<Response>(() => {})
-          : Promise.resolve(new Response(new ReadableStream())),
-      );
+      const fetch = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation((_, init) => {
+          const signal = init?.signal;
+          if (stage === "headers") {
+            return new Promise<Response>((_, reject) => {
+              signal?.addEventListener("abort", () => reject(signal.reason), {
+                once: true,
+              });
+            });
+          }
+          return Promise.resolve(
+            new Response(
+              new ReadableStream({
+                start(controller) {
+                  signal?.addEventListener(
+                    "abort",
+                    () => controller.error(signal.reason),
+                    { once: true },
+                  );
+                },
+              }),
+            ),
+          );
+        });
       try {
         const onFailure = vi.fn();
         void getElectionSpendingFreshness(2024).catch(onFailure);
@@ -57,14 +77,43 @@ describe("getElectionSpendingFreshness", () => {
         await vi.advanceTimersByTimeAsync(2000);
 
         expect(onFailure).toHaveBeenCalledWith(
-          new Error("FEC freshness lookup timed out"),
+          expect.objectContaining({
+            name: "ApiError",
+            cause: expect.objectContaining({ name: "AbortError" }),
+          }),
         );
+        expect(fetch.mock.calls[0][1]?.signal?.aborted).toBe(true);
+        expect(fetch).toHaveBeenCalledTimes(1);
       } finally {
         fetch.mockRestore();
         vi.useRealTimers();
       }
     },
   );
+
+  it("ends the retry delay when the freshness deadline expires", async () => {
+    vi.useFakeTimers();
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(() => resolve(new Response(null, { status: 503 })), 1900);
+        }),
+    );
+    try {
+      const onFailure = vi.fn();
+      void getElectionSpendingFreshness(2024).catch(onFailure);
+
+      await vi.advanceTimersByTimeAsync(2000);
+
+      expect(onFailure).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "AbortError" }),
+      );
+      expect(fetch).toHaveBeenCalledTimes(1);
+    } finally {
+      fetch.mockRestore();
+      vi.useRealTimers();
+    }
+  });
 });
 
 function makeCandidate(id: string): CandidateSpending {
