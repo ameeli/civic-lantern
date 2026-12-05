@@ -63,6 +63,8 @@ The frontend surfaces campaign finance data as a readable, newspaper-style UI. F
 - **Campaign Spending** — total official candidate disbursements (inside money), with plain-language context explaining donation limits and candidate accountability
 - **Independent Expenditures** — total outside spending from Super PACs and dark money groups (support + oppose combined), with context on the absence of contribution caps
 
+Below the spending totals, the source note links to FEC data and OpenFEC and shows a “Data as of” date for the displayed cycle when one is available. The note also explains that filings can be amended or reported late and that the dashboard is for informational purposes only.
+
 Use the election-cycle dropdown to switch years. The current dashboard stays visible while an ink-style loading bar covers the dropdown, then updates when the next cycle is ready. On an initial visit or a full page reload, the masthead and a loading bar appear while data loads. See the [frontend guide](frontend/README.md#how-data-flows-in) for data-fetching, section retries, and unavailable-cycle handling.
 
 ### Resilient Data Ingestion Pipeline
@@ -101,7 +103,7 @@ server holds (see [`backend/README.md`](backend/README.md#api-authentication)).
 | `GET`  | `/candidate-spending`                  | All candidate spending totals for a cycle, sortable and paginated                     |
 | `GET`  | `/election-spending`                   | All election-level spending summaries                                                 |
 | `GET`  | `/election-spending/{cycle}`           | Spending summary for a specific (even-year) election cycle                            |
-| `GET`  | `/election-spending/{cycle}/freshness` | When a cycle's spending data was last refreshed from the FEC                          |
+| `GET`  | `/election-spending/{cycle}/freshness` | [Cycle ingestion freshness](backend/README.md#api)                                    |
 
 Interactive docs (`/docs`, Swagger UI) are off by default and available locally only with `EXPOSE_DOCS=true` (see [API authentication](backend/README.md#api-authentication)). Full request/response details are in [`backend/README.md`](backend/README.md#api).
 

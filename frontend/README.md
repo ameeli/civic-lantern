@@ -118,9 +118,9 @@ e2e/
 Every backend call goes through `apiFetch` or `apiFetchOrNull` in
 `src/api/client.ts`, both `"use cache: remote"` functions. Successful results
 are cached in the shared remote cache (Vercel Runtime Cache in
-production; plain `"use cache"` would be per-instance memory), keyed by URL
-and tagged `FEC_DATA_TAG`. The backend database is only queried when an entry
-is missing or stale:
+production; plain `"use cache"` would be per-instance memory), keyed by the
+call arguments and tagged `FEC_DATA_TAG`. The backend database is only queried
+when an entry is missing or stale:
 
 - After each nightly or manual ingestion, the shared
   `.github/workflows/revalidate-frontend.yml` job POSTs to `/api/revalidate`
@@ -129,7 +129,7 @@ is missing or stale:
   stale copy while the entries it uses refresh in the background.
 - `cacheLife("days")` is the fallback if that call never arrives.
 - Thrown errors are never cached. Every call is an idempotent GET, so a 5xx or
-  network error is retried once before it counts as a failure.
+  network error can be retried once within the request's deadline, when set.
 - Production setup: `REVALIDATE_SECRET` in Vercel's environment variables;
   `REVALIDATE_SECRET` and `FRONTEND_URL` (the production site's origin) as
   GitHub repository secrets.
@@ -137,12 +137,12 @@ is missing or stale:
 - `getElectionSpendingByCycle(cycle)` / `listCandidatesSpending(params)`
   (`src/api/spending.ts`) call the backend's `/election-spending/{cycle}` and
   `/candidate-spending` endpoints.
-- `ElectionSpendingSection` pins `FecSourceNote` to the bottom of its column,
-  level with the chart on large screens. Its "Data as of" date comes from
-  `getElectionSpendingFreshness(cycle)` (`/election-spending/{cycle}/freshness`);
-  see the [backend API contract](../backend/README.md#api)
-  for its meaning. The note links to FEC data and OpenFEC and formats the date
-  in `America/New_York`; a failed call or a null date leaves the date clause out.
+- `ElectionSpendingSection` keeps `FecSourceNote` level with the chart's bottom
+  on large screens. During a cache fill, `getElectionSpendingFreshness(cycle)`
+  gives the upstream request, body read, and any retry a shared two-second
+  deadline. The note formats usable dates in `America/New_York` and renders
+  undated if the lookup fails or the date is missing or invalid. See the
+  [backend API contract](../backend/README.md#api).
 - `ElectionSpendingSection` and `SpendingPackChartSection` wrap async Server
   Components in `<Suspense>` boundaries for each total and the chart. The
   page first checks the summary to choose the displayed cycle; after that,

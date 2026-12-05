@@ -69,11 +69,7 @@ async def get_election_spending_freshness(
     cycle: int = Depends(validate_even_cycle),
     db: AsyncSession = Depends(get_db),
 ) -> DataFreshness:
-    """When this cycle's spending data was last refreshed from the FEC.
-
-    `data_as_of` is null until every per-cycle ingestion has succeeded for
-    the cycle, so callers can simply omit the date rather than show a guess.
-    """
+    """Report cycle freshness from successful spending ingestion completions."""
     service = IngestionRunService(db)
     data_as_of = await service.get_data_as_of(cycle, PER_CYCLE_INGESTIONS)
     return DataFreshness(cycle=cycle, data_as_of=data_as_of)

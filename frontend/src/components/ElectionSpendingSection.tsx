@@ -40,10 +40,8 @@ async function OutsideTotal({ cycle }: { cycle: number }) {
 }
 
 /*
-The note is only a credit, so a failed freshness call drops just its date.
-No Suspense of its own: it renders once, with its date, alongside the section
-instead of swapping in a longer line that could push the chart down on narrow
-screens. The call is a small, cached lookup.
+Render the note once alongside the section so adding a date later cannot
+push the chart down on narrow screens.
  */
 async function DatedFecSourceNote({ cycle }: { cycle: number }) {
   let dataAsOf: string | null = null;
