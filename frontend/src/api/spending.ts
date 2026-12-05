@@ -24,23 +24,8 @@ export const getElectionSpendingByCycle = cache((cycle: number) => {
 });
 
 /* When a cycle's spending data was last refreshed from the FEC. */
-export const getElectionSpendingFreshness = async (cycle: number) => {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const deadline = new Promise<never>((_, reject) => {
-    timer = setTimeout(
-      () => reject(new Error("FEC freshness lookup timed out")),
-      2000,
-    );
-  });
-
-  try {
-    return await Promise.race([
-      apiFetch<DataFreshness>(`/election-spending/${cycle}/freshness`),
-      deadline,
-    ]);
-  } finally {
-    clearTimeout(timer);
-  }
+export const getElectionSpendingFreshness = (cycle: number) => {
+  return apiFetch<DataFreshness>(`/election-spending/${cycle}/freshness`, 2000);
 };
 
 export const listCandidatesSpending = (
