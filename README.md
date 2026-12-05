@@ -43,14 +43,14 @@ For setup, schema, and implementation details for each half, see:
 
 ### Frontend Stack
 
-| Layer           | Technology              |
-| --------------- | ----------------------- |
-| Framework       | Next.js 16 (App Router) |
-| Language        | TypeScript 5            |
-| UI library      | React 19                |
-| Styling         | Tailwind CSS 4          |
-| Build tool      | Next.js Turbo           |
-| Package manager | npm                     |
+| Layer           | Technology                          |
+| --------------- | ----------------------------------- |
+| Framework       | Next.js 16 (App Router)             |
+| Language        | [TypeScript](frontend/package.json) |
+| UI library      | React 19                            |
+| Styling         | Tailwind CSS 4                      |
+| Build tool      | Next.js Turbo                       |
+| Package manager | npm                                 |
 
 ---
 
