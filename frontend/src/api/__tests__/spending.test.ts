@@ -40,6 +40,31 @@ describe("getElectionSpendingFreshness", () => {
       data_as_of: "2026-12-01T11:00:00+00:00",
     });
   });
+
+  it.each(["headers", "body"])(
+    "times out while waiting for %s",
+    async (stage) => {
+      vi.useFakeTimers();
+      const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(() =>
+        stage === "headers"
+          ? new Promise<Response>(() => {})
+          : Promise.resolve(new Response(new ReadableStream())),
+      );
+      try {
+        const onFailure = vi.fn();
+        void getElectionSpendingFreshness(2024).catch(onFailure);
+
+        await vi.advanceTimersByTimeAsync(2000);
+
+        expect(onFailure).toHaveBeenCalledWith(
+          new Error("FEC freshness lookup timed out"),
+        );
+      } finally {
+        fetch.mockRestore();
+        vi.useRealTimers();
+      }
+    },
+  );
 });
 
 function makeCandidate(id: string): CandidateSpending {
