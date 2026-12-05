@@ -20,6 +20,8 @@ import {
 } from "@/utils/transformToHierarchy";
 import ChartBreadcrumb from "./ChartBreadcrumb";
 import CandidateRangeSlider from "./CandidateRangeSlider";
+import SpendingKey from "./SpendingKey";
+import StackedSlot from "./StackedSlot";
 import { formatDollarsFull } from "@/utils/formatDollars";
 import type { OfficeCode } from "@/types/spending";
 import type {
@@ -28,12 +30,17 @@ import type {
   OfficeSizeDatum,
 } from "./SpendingPackChart.types";
 import {
+  LEAF_OPACITY,
   partyClass,
   officeClass,
   spendingClass,
   setNodeValue,
   wrapLabel,
 } from "./SpendingPackChart.utils";
+
+// What the slot under the chart shows at each focus depth: a hint at the root,
+// the range slider inside an office, and the spending key inside a candidate.
+const SLOT_BY_DEPTH = ["hint", "range", "key"] as const;
 
 interface SpendingPackChartProps {
   /** The election cycle `data` belongs to; a custom range never outlives it. */
@@ -66,6 +73,7 @@ export default function SpendingPackChart({
   }
   // Set alongside focusRef in zoomTo, so render never reads the ref.
   const [focusedOfficeCode, setFocusedOfficeCode] = useState<OfficeCode>();
+  const [focusDepth, setFocusDepth] = useState(0);
 
   // Refs let handleNavigate reach into the live D3 state.
   const packRootRef = useRef<PackNode | null>(null);
@@ -253,7 +261,7 @@ export default function SpendingPackChart({
       const isActive = (d: PackNode) =>
         d.depth === activeDepth && isVisibleUnder(d, target);
       node
-        .attr("opacity", (d) => (isActive(d) ? 0.7 : 0))
+        .attr("opacity", (d) => (isActive(d) ? LEAF_OPACITY : 0))
         .attr("pointer-events", (d) => {
           if (!isActive(d)) return "none";
           if (d.children) return "all";
@@ -282,6 +290,7 @@ export default function SpendingPackChart({
                 RaceNode | undefined
             )?.code;
       setFocusedOfficeCode(target.depth === 1 ? targetOffice : undefined);
+      setFocusDepth(target.depth);
       const clearRangeIfLeavingOffice = () =>
         setActiveRange((prev) =>
           prev && prev.office === targetOffice ? prev : null,
@@ -388,7 +397,12 @@ export default function SpendingPackChart({
         className="relative w-[88%] mx-auto"
         style={{ aspectRatio: "1 / 1" }}
       >
-        <svg ref={svgRef} width={width} height={height} />
+        <svg
+          ref={svgRef}
+          data-testid="spending-pack-chart"
+          width={width}
+          height={height}
+        />
         {focusedOfficeIsEmpty && currentRange && (
           <div
             role="status"
@@ -408,21 +422,47 @@ export default function SpendingPackChart({
           </div>
         )}
       </div>
-      {showSlider && focusedOfficeCode && officeBounds && currentRange && (
-        <div className="flex justify-center w-full mt-3">
-          <div className="w-[88%] sm:w-[45%] sm:max-w-65">
-            <CandidateRangeSlider
-              key={`${cycle}:${focusedOfficeCode}:${rangeResetCount}`}
-              bounds={officeBounds}
-              value={currentRange}
-              candidateSpends={officeSpends}
-              onCommit={(range) =>
-                setActiveRange({ office: focusedOfficeCode, range })
-              }
-            />
-          </div>
-        </div>
-      )}
+      <StackedSlot
+        className="mt-3 w-[88%] mx-auto"
+        active={SLOT_BY_DEPTH[focusDepth] ?? "hint"}
+        layers={{
+          hint: (
+            <p className="font-headline text-sm font-semibold italic text-breadcrumb-text">
+              Tap or click a circle to explore
+            </p>
+          ),
+          range: (
+            <div
+              className={`w-full sm:w-[51%] sm:max-w-65${showSlider ? "" : " invisible"}`}
+              inert={!showSlider}
+              aria-hidden={!showSlider}
+            >
+              {showSlider &&
+              focusedOfficeCode &&
+              officeBounds &&
+              currentRange ? (
+                <CandidateRangeSlider
+                  key={`${cycle}:${focusedOfficeCode}:${rangeResetCount}`}
+                  bounds={officeBounds}
+                  value={currentRange}
+                  candidateSpends={officeSpends}
+                  onCommit={(range) =>
+                    setActiveRange({ office: focusedOfficeCode, range })
+                  }
+                />
+              ) : (
+                <CandidateRangeSlider
+                  bounds={{ min: 0, max: 1 }}
+                  value={{ min: 0, max: 1 }}
+                  candidateSpends={[]}
+                  onCommit={() => {}}
+                />
+              )}
+            </div>
+          ),
+          key: <SpendingKey />,
+        }}
+      />
     </div>
   );
 }
