@@ -1,4 +1,5 @@
 import "server-only"; // fails the build if a Client Component imports this (and the key)
+import { setTimeout as delay } from "node:timers/promises";
 import { cacheLife, cacheTag } from "next/cache";
 import { FEC_DATA_TAG } from "./cacheTags";
 
@@ -42,11 +43,11 @@ export class ApiError extends Error {
 // dropped socket) without turning it into an error on the page.
 const RETRY_DELAY_MS = 250;
 
-/*
-Every backend call is an idempotent GET, so a 5xx or network failure is retried once.
-A 4xx is the backend's real answer and is returned as-is.
- */
-async function request(url: string): Promise<{ res: Response; body: string }> {
+/* A single signal covers the request, the body read, and the retry delay. */
+async function request(
+  url: string,
+  signal?: AbortSignal,
+): Promise<{ res: Response; body: string }> {
   const init = {
     headers: {
       "Content-Type": "application/json",
@@ -54,18 +55,23 @@ async function request(url: string): Promise<{ res: Response; body: string }> {
     },
   };
   for (let attempt = 0; ; attempt += 1) {
+    signal?.throwIfAborted();
     let res: Response | undefined;
     try {
       res = await fetch(
         url,
-        attempt === 0
+        attempt === 0 && !signal
           ? init
-          : { ...init, signal: new AbortController().signal },
+          : { ...init, signal: signal ?? new AbortController().signal },
       );
       const body = await res.text();
       if (res.status < 500 || attempt === 1) return { res, body };
     } catch (error) {
-      if (attempt === 1 || (res && res.status >= 400 && res.status < 500)) {
+      if (
+        signal?.aborted ||
+        attempt === 1 ||
+        (res && res.status >= 400 && res.status < 500)
+      ) {
         throw new ApiError(
           "GET",
           url,
@@ -75,7 +81,7 @@ async function request(url: string): Promise<{ res: Response; body: string }> {
         );
       }
     }
-    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAY_MS));
+    await delay(RETRY_DELAY_MS, undefined, { signal });
   }
 }
 
@@ -111,14 +117,24 @@ function describe(error: unknown): string {
 Responses are kept in the shared remote cache until the nightly ingestion revalidates
 FEC_DATA_TAG, with a daily fallback. Failures are thrown, so they are never cached.
  */
-export async function apiFetch<T>(endpoint: string): Promise<T> {
+export async function apiFetch<T>(
+  endpoint: string,
+  timeoutMs?: number,
+): Promise<T> {
   "use cache: remote";
   cacheTag(FEC_DATA_TAG);
   cacheLife("days");
 
   const url = `${requiredEnv("API_URL")}${endpoint}`;
-  const { res, body } = await request(url);
-  return parse<T>(res, body, url);
+  const controller =
+    timeoutMs === undefined ? undefined : new AbortController();
+  const timer = controller && setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const { res, body } = await request(url, controller?.signal);
+    return parse<T>(res, body, url);
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /*

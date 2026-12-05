@@ -1,7 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/mocks/server";
-import { fetchAllCandidatesForOffice, listReadyCycles } from "@/api/spending";
+import {
+  fetchAllCandidatesForOffice,
+  getElectionSpendingFreshness,
+  listReadyCycles,
+} from "@/api/spending";
 import type { CandidateSpending } from "@/types/spending";
 
 describe("listReadyCycles", () => {
@@ -17,6 +21,98 @@ describe("listReadyCycles", () => {
 
     const result = await listReadyCycles();
     expect(result).toEqual([]);
+  });
+});
+
+describe("getElectionSpendingFreshness", () => {
+  it("fetches the cycle's last refresh date", async () => {
+    server.use(
+      http.get("*/election-spending/2024/freshness", () =>
+        HttpResponse.json({
+          cycle: 2024,
+          data_as_of: "2026-12-01T11:00:00+00:00",
+        }),
+      ),
+    );
+
+    expect(await getElectionSpendingFreshness(2024)).toEqual({
+      cycle: 2024,
+      data_as_of: "2026-12-01T11:00:00+00:00",
+    });
+  });
+
+  it.each(["headers", "body"])(
+    "aborts a stall while waiting for %s without retrying",
+    async (stage) => {
+      vi.useFakeTimers();
+      const fetch = vi
+        .spyOn(globalThis, "fetch")
+        .mockImplementation((_, init) => {
+          const signal = init?.signal;
+          if (stage === "headers") {
+            return new Promise<Response>((_, reject) => {
+              signal?.addEventListener("abort", () => reject(signal.reason), {
+                once: true,
+              });
+            });
+          }
+          return Promise.resolve(
+            new Response(
+              new ReadableStream({
+                start(controller) {
+                  signal?.addEventListener(
+                    "abort",
+                    () => controller.error(signal.reason),
+                    { once: true },
+                  );
+                },
+              }),
+            ),
+          );
+        });
+      try {
+        const onFailure = vi.fn();
+        void getElectionSpendingFreshness(2024).catch(onFailure);
+
+        await vi.advanceTimersByTimeAsync(2000);
+
+        expect(onFailure).toHaveBeenCalledWith(
+          expect.objectContaining({
+            name: "ApiError",
+            cause: expect.objectContaining({ name: "AbortError" }),
+          }),
+        );
+        expect(fetch.mock.calls[0][1]?.signal?.aborted).toBe(true);
+        expect(fetch).toHaveBeenCalledTimes(1);
+      } finally {
+        fetch.mockRestore();
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it("ends the retry delay when the freshness deadline expires", async () => {
+    vi.useFakeTimers();
+    const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          setTimeout(() => resolve(new Response(null, { status: 503 })), 1900);
+        }),
+    );
+    try {
+      const onFailure = vi.fn();
+      void getElectionSpendingFreshness(2024).catch(onFailure);
+
+      await vi.advanceTimersByTimeAsync(2000);
+
+      expect(onFailure).toHaveBeenCalledWith(
+        expect.objectContaining({ name: "AbortError" }),
+      );
+      expect(fetch).toHaveBeenCalledTimes(1);
+    } finally {
+      fetch.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });
 
