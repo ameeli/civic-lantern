@@ -69,3 +69,40 @@ for (const width of [375, 768]) {
     expect(blockBottom).toBeLessThan(chartTop);
   });
 }
+
+for (const width of [375, 1440]) {
+  test(`the source note is set at the spending key's line height, its paragraphs 8.5px apart, at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 1100 });
+    await page.goto("/?cycle=2024");
+    await expect(chart(page)).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+
+    const lineHeight = (el: Element) => getComputedStyle(el).lineHeight;
+    // The key's definitions are its only text that wraps. The key is in the
+    // DOM, though not shown, until a candidate is selected.
+    const keyLineHeight = await page
+      .locator('ul[aria-label="Spending key"] li span')
+      .first()
+      .evaluate(lineHeight);
+    expect(await note(page).evaluate(lineHeight)).toBe(keyLineHeight);
+    expect(await disclaimer(page).evaluate(lineHeight)).toBe(keyLineHeight);
+
+    // The space between the glyphs of the two paragraphs, which leading would
+    // otherwise pad: the source's last line to the disclaimer's first.
+    const gap = await note(page).evaluate((source) => {
+      const glyphs = (el: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return [...range.getClientRects()].filter((r) => r.height > 0);
+      };
+      const end = Math.max(...glyphs(source).map((r) => r.bottom));
+      const start = Math.min(
+        ...glyphs(source.nextElementSibling!).map((r) => r.top),
+      );
+      return start - end;
+    });
+    expect(gap).toBeCloseTo(8.5, 1);
+  });
+}
