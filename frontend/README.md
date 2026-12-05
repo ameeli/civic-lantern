@@ -137,6 +137,12 @@ is missing or stale:
 - `getElectionSpendingByCycle(cycle)` / `listCandidatesSpending(params)`
   (`src/api/spending.ts`) call the backend's `/election-spending/{cycle}` and
   `/candidate-spending` endpoints.
+- `ElectionSpendingSection` pins `FecSourceNote` to the bottom of its column,
+  level with the chart on large screens. Its "Data as of" date comes from
+  `getElectionSpendingFreshness(cycle)` (`/election-spending/{cycle}/freshness`);
+  see the [backend API contract](../backend/README.md#api)
+  for its meaning. The note links to FEC data and OpenFEC and formats the date
+  in `America/New_York`; a failed call or a null date leaves the date clause out.
 - `ElectionSpendingSection` and `SpendingPackChartSection` wrap async Server
   Components in `<Suspense>` boundaries for each total and the chart. The
   page first checks the summary to choose the displayed cycle; after that,
@@ -167,8 +173,8 @@ is missing or stale:
   `Outside Support` / `Outside Oppose` leaves for the D3 pack layout.
 - The chart reserves one slot below its circles for context. At All Races,
   it says "Tap or click a circle to explore"; inside an office it shows the
-  range slider; inside a candidate it shows a color key for Independent
-  Support, Independent Opposition, and Campaign Spending. The key's
+  range slider; inside a candidate it shows a color key for Campaign
+  Spending, Independent Support, and Independent Opposition. The key's
   swatches match the spending circles' colors and opacity. The expenditure
   type explanations appear here instead of in the Election Spending section.
   The slot sizes to its tallest layer at the current width, with an invisible

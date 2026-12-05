@@ -1,7 +1,11 @@
 import { describe, it, expect, vi } from "vitest";
 import { http, HttpResponse } from "msw";
 import { server } from "@/mocks/server";
-import { fetchAllCandidatesForOffice, listReadyCycles } from "@/api/spending";
+import {
+  fetchAllCandidatesForOffice,
+  getElectionSpendingFreshness,
+  listReadyCycles,
+} from "@/api/spending";
 import type { CandidateSpending } from "@/types/spending";
 
 describe("listReadyCycles", () => {
@@ -17,6 +21,24 @@ describe("listReadyCycles", () => {
 
     const result = await listReadyCycles();
     expect(result).toEqual([]);
+  });
+});
+
+describe("getElectionSpendingFreshness", () => {
+  it("fetches the cycle's last refresh date", async () => {
+    server.use(
+      http.get("*/election-spending/2024/freshness", () =>
+        HttpResponse.json({
+          cycle: 2024,
+          data_as_of: "2026-12-01T11:00:00+00:00",
+        }),
+      ),
+    );
+
+    expect(await getElectionSpendingFreshness(2024)).toEqual({
+      cycle: 2024,
+      data_as_of: "2026-12-01T11:00:00+00:00",
+    });
   });
 });
 

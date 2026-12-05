@@ -9,6 +9,7 @@ from civic_lantern.db.models.mv_election_spending_summary import (
     MvElectionSpendingSummary,
 )
 from civic_lantern.jobs.ingestors import PER_CYCLE_INGESTIONS
+from civic_lantern.schemas.data_freshness import DataFreshness
 from civic_lantern.schemas.election_spending import ElectionSpending
 from civic_lantern.services.data.election_spending import ElectionSpendingService
 from civic_lantern.services.data.ingestion_run import IngestionRunService
@@ -61,6 +62,21 @@ async def get_ready_election_cycles(
     """
     service = IngestionRunService(db)
     return await service.get_ready_cycles(PER_CYCLE_INGESTIONS)
+
+
+@router.get("/{cycle}/freshness", response_model=DataFreshness)
+async def get_election_spending_freshness(
+    cycle: int = Depends(validate_even_cycle),
+    db: AsyncSession = Depends(get_db),
+) -> DataFreshness:
+    """When this cycle's spending data was last refreshed from the FEC.
+
+    `data_as_of` is null until every per-cycle ingestion has succeeded for
+    the cycle, so callers can simply omit the date rather than show a guess.
+    """
+    service = IngestionRunService(db)
+    data_as_of = await service.get_data_as_of(cycle, PER_CYCLE_INGESTIONS)
+    return DataFreshness(cycle=cycle, data_as_of=data_as_of)
 
 
 @router.get("/{cycle}", response_model=ElectionSpending)

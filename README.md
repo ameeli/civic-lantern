@@ -1,8 +1,8 @@
-# Civic Lantern
+# The Civic Lantern
 
 **Illuminating dark money flows in American politics.**
 
-Civic Lantern is a campaign finance transparency platform that ingests data from the [Federal Election Commission (FEC) API](https://api.open.fec.gov/developers/) and serves it to a public dashboard through a private REST API. It tracks both inside spending (official candidate disbursements) and outside spending (independent expenditures from Super PACs and dark money groups), making it easy to see who is funding — or targeting — a candidate.
+The Civic Lantern is a campaign finance transparency platform that ingests data from the [Federal Election Commission (FEC) API](https://api.open.fec.gov/developers/) and serves it to a public dashboard through a private REST API. It tracks both inside spending (official candidate disbursements) and outside spending (independent expenditures from Super PACs and dark money groups), making it easy to see who is funding — or targeting — a candidate.
 
 ![The Civic Lantern dashboard, showing 2024 direct campaign spending vs. independent expenditures alongside a zoomable pack chart of spending by race](docs/screenshot.jpg)
 
@@ -10,7 +10,7 @@ Civic Lantern is a campaign finance transparency platform that ingests data from
 
 ## Why This Exists
 
-Campaign finance data is public, but the FEC's raw data is enormous, inconsistently structured, and hard to query. Civic Lantern pipelines that data into a structured PostgreSQL database and surfaces it through the dashboard, backed by queryable endpoints. The goal is to make influence patterns visible — which candidates depend heavily on outside money, which face the most opposition spending, and how election cycles compare.
+Campaign finance data is public, but the FEC's raw data is enormous, inconsistently structured, and hard to query. The Civic Lantern pipelines that data into a structured PostgreSQL database and surfaces it through the dashboard, backed by queryable endpoints. The goal is to make influence patterns visible — which candidates depend heavily on outside money, which face the most opposition spending, and how election cycles compare.
 
 ---
 
@@ -93,14 +93,15 @@ Base path: `/api/v1`. All endpoints are read-only (`GET`) and private: they
 require `Authorization: Bearer <key>`, which only the dashboard's Next.js
 server holds (see [`backend/README.md`](backend/README.md#api-authentication)).
 
-| Method | Endpoint                              | Description                                                                           |
-| ------ | ------------------------------------- | ------------------------------------------------------------------------------------- |
-| `GET`  | `/candidates`                         | List candidates — filterable by state, office, election cycle; sortable and paginated |
-| `GET`  | `/candidates/{candidate_id}`          | Full detail for a single candidate                                                    |
-| `GET`  | `/candidates/{candidate_id}/spending` | Spending history across cycles for one candidate                                      |
-| `GET`  | `/candidate-spending`                 | All candidate spending totals for a cycle, sortable and paginated                     |
-| `GET`  | `/election-spending`                  | All election-level spending summaries                                                 |
-| `GET`  | `/election-spending/{cycle}`          | Spending summary for a specific (even-year) election cycle                            |
+| Method | Endpoint                               | Description                                                                           |
+| ------ | -------------------------------------- | ------------------------------------------------------------------------------------- |
+| `GET`  | `/candidates`                          | List candidates — filterable by state, office, election cycle; sortable and paginated |
+| `GET`  | `/candidates/{candidate_id}`           | Full detail for a single candidate                                                    |
+| `GET`  | `/candidates/{candidate_id}/spending`  | Spending history across cycles for one candidate                                      |
+| `GET`  | `/candidate-spending`                  | All candidate spending totals for a cycle, sortable and paginated                     |
+| `GET`  | `/election-spending`                   | All election-level spending summaries                                                 |
+| `GET`  | `/election-spending/{cycle}`           | Spending summary for a specific (even-year) election cycle                            |
+| `GET`  | `/election-spending/{cycle}/freshness` | When a cycle's spending data was last refreshed from the FEC                          |
 
 Interactive docs (`/docs`, Swagger UI) are off by default and available locally only with `EXPOSE_DOCS=true` (see [API authentication](backend/README.md#api-authentication)). Full request/response details are in [`backend/README.md`](backend/README.md#api).
 
