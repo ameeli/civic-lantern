@@ -4,12 +4,9 @@ import { formatDataAsOf } from "@/utils/formatDataAsOf";
 const linkClass = "underline underline-offset-2 hover:text-ink";
 
 /*
-Credits the FEC as the data source, then disclaims advice and endorsement.
-`dataAsOf` is the backend's last refresh (ISO datetime); without a usable one
-the date clause is left out.
-Lines are set solid, like the spending key's definitions; the paragraph gap
-adds back the 0.28125rem (4.5px) of leading this drops, so the visible space
-between the two paragraphs stays what it was with leading-snug and space-y-1.
+Match the spending key's definition line height. The paragraph gap adds back
+the 0.28125rem (4.5px) of leading removed by switching to leading-none, keeping
+the visible spacing from leading-snug and space-y-1.
  */
 export default function FecSourceNote({
   dataAsOf,

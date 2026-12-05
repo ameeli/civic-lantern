@@ -43,10 +43,7 @@ export class ApiError extends Error {
 // dropped socket) without turning it into an error on the page.
 const RETRY_DELAY_MS = 250;
 
-/*
-Every backend call is an idempotent GET, so a 5xx or network failure is retried once.
-A 4xx is the backend's real answer and is returned as-is.
- */
+/* A single signal covers the request, the body read, and the retry delay. */
 async function request(
   url: string,
   signal?: AbortSignal,

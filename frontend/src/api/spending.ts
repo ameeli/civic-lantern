@@ -23,7 +23,6 @@ export const getElectionSpendingByCycle = cache((cycle: number) => {
   return apiFetchOrNull<ElectionSpending>(`/election-spending/${cycle}`);
 });
 
-/* When a cycle's spending data was last refreshed from the FEC. */
 export const getElectionSpendingFreshness = (cycle: number) => {
   return apiFetch<DataFreshness>(`/election-spending/${cycle}/freshness`, 2000);
 };
