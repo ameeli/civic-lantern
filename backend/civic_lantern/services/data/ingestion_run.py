@@ -67,11 +67,9 @@ class IngestionRunService(BaseService[IngestionRun]):
     ) -> None:
         """Mark a run as finished, recording its outcome.
 
-        Only a clean SUCCESS advances `last_run_completed_at` — the
-        watermark date-windowed ingestors resume from, and the readiness
-        signal cycle-scoped ingestors publish to the frontend. PARTIAL_SUCCESS
-        deliberately leaves it untouched so the next run re-covers whatever
-        was missed instead of silently skipping past it.
+        Only a clean SUCCESS advances `last_run_completed_at`. Cycle readiness
+        and freshness both use it. Date-windowed ingestors also resume from it,
+        so PARTIAL_SUCCESS leaves it untouched to cover missed data on retry.
         """
         run.status = status
         run.error_message = (
@@ -154,11 +152,7 @@ class IngestionRunService(BaseService[IngestionRun]):
     async def get_data_as_of(
         self, cycle: int, required: Sequence["Ingestion"]
     ) -> Optional[datetime]:
-        """When `cycle`'s data was last refreshed: the OLDEST last successful
-        completion across `required`, so the date never claims fresher data
-        than the stalest input behind it. None until every one of them has
-        succeeded for the cycle at least once.
-        """
+        """Summarize successful ingestion timestamps for the cycle's inputs."""
         names = [ingestion.entity for ingestion in required]
         stmt = select(
             func.count(IngestionRun.last_run_completed_at),
@@ -168,4 +162,5 @@ class IngestionRunService(BaseService[IngestionRun]):
             IngestionRun.cycle == cycle,
         )
         succeeded, oldest = (await self.db.execute(stmt)).one()
+        # MIN skips NULL timestamps, so check coverage before using its result.
         return oldest if succeeded == len(names) else None
