@@ -24,6 +24,10 @@ const patterns = new Map([
   ["/election-spending/cycles$", /\/election-spending\/cycles$/],
   ["/election-spending/2022$", /\/election-spending\/2022$/],
   [
+    "/election-spending/2022/freshness$",
+    /\/election-spending\/2022\/freshness$/,
+  ],
+  [
     "(/election-spending/|[?&]cycle=)2022",
     /(\/election-spending\/|[?&]cycle=)2022/,
   ],

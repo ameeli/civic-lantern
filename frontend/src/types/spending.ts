@@ -8,6 +8,12 @@ export interface ElectionSpending {
   global_influence_ratio: number | null;
 }
 
+export interface DataFreshness {
+  cycle: number;
+  /** See backend/README.md#api for the freshness timestamp contract. */
+  data_as_of: string | null;
+}
+
 export interface CandidateInfo {
   candidate_id: string;
   name: string | null;

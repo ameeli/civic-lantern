@@ -1,6 +1,10 @@
 import { Suspense } from "react";
-import { getElectionSpendingByCycle } from "@/api/spending";
+import {
+  getElectionSpendingByCycle,
+  getElectionSpendingFreshness,
+} from "@/api/spending";
 import { formatDollarsFull } from "@/utils/formatDollars";
+import FecSourceNote from "./FecSourceNote";
 import SectionErrorBoundary from "./SectionErrorBoundary";
 
 function formatDollars(value: number | null): string {
@@ -35,6 +39,20 @@ async function OutsideTotal({ cycle }: { cycle: number }) {
   );
 }
 
+/*
+Render the note once alongside the section so adding a date later cannot
+push the chart down on narrow screens.
+ */
+async function DatedFecSourceNote({ cycle }: { cycle: number }) {
+  let dataAsOf: string | null = null;
+  try {
+    ({ data_as_of: dataAsOf } = await getElectionSpendingFreshness(cycle));
+  } catch (error) {
+    console.error(error);
+  }
+  return <FecSourceNote dataAsOf={dataAsOf} />;
+}
+
 function SpendingCategory({
   total,
   heading,
@@ -61,7 +79,9 @@ function SpendingCategory({
 
 export default function ElectionSpendingSection({ cycle }: { cycle: number }) {
   return (
-    <div className="col-span-12 sm:col-span-12 lg:col-span-4 space-y-3 pr-4">
+    // A flex column that fills the row, so on wide screens the source note sits
+    // at the bottom, level with the chart beside it.
+    <div className="col-span-12 sm:col-span-12 lg:col-span-4 flex flex-col pr-4">
       <div className="space-y-7">
         <SpendingCategory
           total={<InsideDisbursements cycle={cycle} />}
@@ -95,6 +115,9 @@ export default function ElectionSpendingSection({ cycle }: { cycle: number }) {
           and digital ad buys. This allows unregulated wealth to shape elections
           on a massive scale.
         </SpendingCategory>
+      </div>
+      <div className="mt-auto pt-7">
+        <DatedFecSourceNote cycle={cycle} />
       </div>
     </div>
   );

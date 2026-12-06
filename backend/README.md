@@ -200,6 +200,11 @@ and the docs are off unless `EXPOSE_DOCS` is on.
 |---|---|---|---|
 | GET | `/` | — | All cycle-level spending summaries, newest first |
 | GET | `/{cycle}` | — | One cycle's summary (must be an even year, 1980–current; 404 if no data) |
+| GET | `/{cycle}/freshness` | — | [DataFreshness](civic_lantern/schemas/data_freshness.py), with the same cycle validation as `/{cycle}` |
+
+For `/{cycle}/freshness`, `data_as_of` is the earliest of the latest successful
+completion times across the cycle's spending ingestions. It is `null` until
+each required ingestion has succeeded at least once.
 
 `committees`, `inside_totals_by_candidate`, and `schedule_e_totals_by_candidate`
 have services (`services/data/`) but no HTTP routers — they're populated by

@@ -300,3 +300,67 @@ class TestIngestionRunServiceReadyCycles:
             await self._seed_spending_data(async_db, cycle)
 
         assert await service.get_ready_cycles(self.REQUIRED) == [2026, 2024]
+
+
+@pytest.mark.integration
+@pytest.mark.asyncio
+class TestIngestionRunServiceDataAsOf:
+    REQUIRED = PER_CYCLE_INGESTIONS
+
+    async def _set_completed(self, async_db, ingestor_name, cycle, completed_at):
+        async_db.add(
+            IngestionRun(
+                ingestor_name=ingestor_name,
+                cycle=cycle,
+                status=IngestionRunStatus.SUCCESS,
+                started_at=completed_at,
+                last_run_completed_at=completed_at,
+            )
+        )
+        await async_db.commit()
+
+    async def test_returns_oldest_completion_across_required(
+        self, async_db: AsyncSession
+    ):
+        older = datetime(2026, 11, 30, 6, 0, tzinfo=timezone.utc)
+        newer = datetime(2026, 12, 1, 6, 0, tzinfo=timezone.utc)
+        await self._set_completed(async_db, "inside_totals_by_candidate", 2024, newer)
+        await self._set_completed(
+            async_db, "schedule_e_totals_by_candidate", 2024, older
+        )
+
+        service = IngestionRunService(async_db)
+        assert await service.get_data_as_of(2024, self.REQUIRED) == older
+
+    async def test_none_until_every_required_ingestion_succeeded(
+        self, async_db: AsyncSession
+    ):
+        completed = datetime(2026, 12, 1, tzinfo=timezone.utc)
+        await self._set_completed(
+            async_db, "inside_totals_by_candidate", 2024, completed
+        )
+        async_db.add(
+            IngestionRun(
+                ingestor_name="schedule_e_totals_by_candidate",
+                cycle=2024,
+                status=IngestionRunStatus.FAILED,
+                started_at=completed,
+            )
+        )
+        await async_db.commit()
+
+        service = IngestionRunService(async_db)
+        assert await service.get_data_as_of(2024, self.REQUIRED) is None
+
+    async def test_ignores_other_cycles(self, async_db: AsyncSession):
+        completed = datetime(2026, 12, 1, tzinfo=timezone.utc)
+        for name in ("inside_totals_by_candidate", "schedule_e_totals_by_candidate"):
+            await self._set_completed(async_db, name, 2026, completed)
+
+        service = IngestionRunService(async_db)
+        assert await service.get_data_as_of(2024, self.REQUIRED) is None
+        assert await service.get_data_as_of(2026, self.REQUIRED) == completed
+
+    async def test_none_when_no_runs(self, async_db: AsyncSession):
+        service = IngestionRunService(async_db)
+        assert await service.get_data_as_of(2024, self.REQUIRED) is None

@@ -4,6 +4,7 @@ import type {
   CandidateSpending,
   CandidateSpendingList,
   CandidateSpendingParams,
+  DataFreshness,
   ElectionSpending,
   OfficeCode,
 } from "@/types/spending";
@@ -21,6 +22,10 @@ export const listReadyCycles = () => {
 export const getElectionSpendingByCycle = cache((cycle: number) => {
   return apiFetchOrNull<ElectionSpending>(`/election-spending/${cycle}`);
 });
+
+export const getElectionSpendingFreshness = (cycle: number) => {
+  return apiFetch<DataFreshness>(`/election-spending/${cycle}/freshness`, 2000);
+};
 
 export const listCandidatesSpending = (
   params: CandidateSpendingParams = {},

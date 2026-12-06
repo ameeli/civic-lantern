@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { Suspense } from "react";
 import PageLoading from "@/components/PageLoading";
 import PaperBorder from "@/components/PaperBorder";
+import { SITE_NAME } from "./siteName";
 import "./globals.css";
 
 // Self-hosted (not next/font/google) - see src/fonts/README.md for why.
@@ -38,7 +39,7 @@ const headline = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "The Civic Lantern",
+  title: SITE_NAME,
   description: "Civic Data Archive",
 };
 

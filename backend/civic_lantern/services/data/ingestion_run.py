@@ -17,9 +17,8 @@ logger = logging.getLogger(__name__)
 class IngestionRunService(BaseService[IngestionRun]):
     """Tracks per-(ingestor_name, cycle) ingestion state.
 
-    Backs three concerns: resuming date-windowed ingestors from a watermark,
-    recording which cycles have complete spending data (readiness), and
-    guarding against overlapping runs.
+    Supports resuming date-windowed ingestors from a watermark, reporting
+    cycle readiness and data freshness, and guarding against overlapping runs.
     """
 
     def __init__(self, db: AsyncSession) -> None:
@@ -68,11 +67,9 @@ class IngestionRunService(BaseService[IngestionRun]):
     ) -> None:
         """Mark a run as finished, recording its outcome.
 
-        Only a clean SUCCESS advances `last_run_completed_at` — the
-        watermark date-windowed ingestors resume from, and the readiness
-        signal cycle-scoped ingestors publish to the frontend. PARTIAL_SUCCESS
-        deliberately leaves it untouched so the next run re-covers whatever
-        was missed instead of silently skipping past it.
+        Only a clean SUCCESS advances `last_run_completed_at`. Cycle readiness
+        and freshness both use it. Date-windowed ingestors also resume from it,
+        so PARTIAL_SUCCESS leaves it untouched to cover missed data on retry.
         """
         run.status = status
         run.error_message = (
@@ -151,3 +148,19 @@ class IngestionRunService(BaseService[IngestionRun]):
             ready &= set((await self.db.execute(with_rows)).scalars().all())
         # The query filters IngestionRun.cycle.isnot(None); mypy can't know that.
         return sorted((c for c in ready if c is not None), reverse=True)
+
+    async def get_data_as_of(
+        self, cycle: int, required: Sequence["Ingestion"]
+    ) -> Optional[datetime]:
+        """Summarize successful ingestion timestamps for the cycle's inputs."""
+        names = [ingestion.entity for ingestion in required]
+        stmt = select(
+            func.count(IngestionRun.last_run_completed_at),
+            func.min(IngestionRun.last_run_completed_at),
+        ).where(
+            IngestionRun.ingestor_name.in_(names),
+            IngestionRun.cycle == cycle,
+        )
+        succeeded, oldest = (await self.db.execute(stmt)).one()
+        # MIN skips NULL timestamps, so check coverage before using its result.
+        return oldest if succeeded == len(names) else None
